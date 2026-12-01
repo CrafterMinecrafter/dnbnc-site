@@ -98,12 +98,12 @@ function updateChordOutput() {
         button.classList.toggle("active", button.textContent === selectedType);
     }
     // Каждая нота выделяется своим цветом
-    // Октавы совпадают с тем, что играет плеер: от тоники в 4-й октаве вверх
+    // Октавы совпадают с тем, что играет плеер: от тоники в 3-й октаве вверх
     const notes = selectedNotes();
     const rootIndex = noteOrder.indexOf(notes[0]);
     const coloredNotes = notes
         .map((note) => {
-            const octave = noteOrder.indexOf(note) < rootIndex ? 5 : 4;
+            const octave = noteOrder.indexOf(note) < rootIndex ? 4 : 3;
             return `<span style="color:${noteColors[note]}">${note}${octave}</span>`;
         })
         .join(", ");
@@ -120,7 +120,7 @@ function getPlayer() {
 
 chordSelect.addEventListener("change", updateChordButtons);
 playNotesButton.addEventListener("click", () => getPlayer().playMelody(selectedNotes()));
-playChordButton.addEventListener("click", () => getPlayer().playChord(selectedNotes(), 0, 60));
+playChordButton.addEventListener("click", () => getPlayer().playChord(selectedNotes(), -1, 60));
 
 // Initial load
 fetchChords();

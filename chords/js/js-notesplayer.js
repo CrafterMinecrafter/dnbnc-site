@@ -131,13 +131,13 @@ class NotesPlayer {
    * Play a sequence of notes (a melody) one after another, 300ms each.
    *
    * @param {Array<string>} notes - Array of notes to play.
+   * @param {integer} octave - Shift from the 4th octave (default -1, i.e. C3).
    */
-  playMelody(notes) {
+  playMelody(notes, octave = -1) {
     const context = this.context;
     this.voice(notes).forEach((freq, index) => {
       if (freq === null) return;
 
-      let octave = 0; // Default octave (C4)
       let duration = 300; // ms for each note
       const start = context.currentTime + (index * duration) / 1000;
 
