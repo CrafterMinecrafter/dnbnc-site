@@ -19,7 +19,6 @@ const transposeButtons = [-1, 1].map((steps) => [
     document.getElementById(steps < 0 ? "transpose-down-button" : "transpose-up-button"), steps,
 ]);
 
-const rhythmSelect = document.getElementById("rhythm");
 const volumeInput = document.getElementById("volume");
 const shapesInput = document.getElementById("shapes-input");
 const SHAPES_KEY = "dnbncShapes";
@@ -39,8 +38,7 @@ function selectChord(root, type) {
 
 function saveTrack() {
     try {
-        localStorage.setItem(TRACK_KEY, JSON.stringify({ track, bpm: bpmInput.value, beats: beatsSelect.value, key: currentKey(),
-            rhythm: rhythmSelect.value, volume: volumeInput.value }));
+        localStorage.setItem(TRACK_KEY, JSON.stringify({ track, bpm: bpmInput.value, beats: beatsSelect.value, key: currentKey(), volume: volumeInput.value }));
     } catch (error) {
         console.error("Could not save the track:", error);
     }
@@ -60,7 +58,6 @@ function loadTrack() {
                 item.midi.every((n) => Number.isInteger(n) && n >= 0 && n <= 127);
             if (!valid) delete item.midi;
         });
-        if (RHYTHMS[saved.rhythm]) rhythmSelect.value = saved.rhythm;
         if (saved.volume >= 0 && saved.volume <= 1) volumeInput.value = saved.volume;
         bpmInput.value = clampBpm(saved.bpm);
         if ([...beatsSelect.options].some((option) => option.value === saved.beats)) {
@@ -211,37 +208,30 @@ function renderTrack() {
     transposeButtons.forEach(([button]) => (button.disabled = false));
 }
 
-// Планируем шестнадцатые чуть заранее по часам AudioContext, чтобы темп не плавал
-function scheduleSteps() {
+// Планируем удары чуть заранее по часам AudioContext, чтобы темп не плавал
+function scheduleBeats() {
     const { context } = player;
     // После долгой паузы (фоновая вкладка) не проигрываем пропущенное разом
     playback.nextTime = Math.max(playback.nextTime, context.currentTime);
     while (playback.nextTime < context.currentTime + 0.2) {
         const beatLength = 60 / clampBpm(bpmInput.value);
-        const perChord = Number(beatsSelect.value) * 4;
-        if (playback.inChord >= perChord) {
-            playback.inChord = 0;
+        if (playback.beat >= Number(beatsSelect.value)) {
+            playback.beat = 0;
             playback.index += 1;
         }
         playback.index %= track.length; // дорожку могли укоротить во время игры
-        const hit = RHYTHMS[rhythmSelect.value](playback.step);
-        if (hit) {
-            player.strum(pitches(track[playback.index]), {
-                start: playback.nextTime,
-                duration: Math.max(0.08, Math.min(0.5, hit.length * beatLength)),
-                volume: hit.volume,
-                up: hit.up,
-                destination: playback.output,
-            });
-        }
-        if (playback.inChord === 0) {
+        player.strum(pitches(track[playback.index]), {
+            start: playback.nextTime,
+            duration: Math.min(0.45, beatLength * 0.9),
+            destination: playback.output,
+        });
+        if (playback.beat === 0) {
             const index = playback.index;
             const delay = (playback.nextTime - context.currentTime) * 1000;
             playback.uiTimers.push(setTimeout(() => showPlaying(index), delay));
         }
-        playback.step += 1;
-        playback.inChord += 1;
-        playback.nextTime += beatLength / 4;
+        playback.beat += 1;
+        playback.nextTime += beatLength;
     }
 }
 
@@ -256,9 +246,9 @@ function startTrack() {
     const output = context.createGain();
     output.gain.value = Number(volumeInput.value);
     output.connect(context.destination);
-    playback = { output, uiTimers: [], index: 0, step: 0, inChord: 0, nextTime: context.currentTime + 0.05 };
-    scheduleSteps();
-    playback.timer = setInterval(scheduleSteps, 25);
+    playback = { output, uiTimers: [], index: 0, beat: 0, nextTime: context.currentTime + 0.05 };
+    scheduleBeats();
+    playback.timer = setInterval(scheduleBeats, 50);
     trackPlayButton.textContent = "Stop";
 }
 
@@ -277,7 +267,7 @@ function stopTrack() {
 function exportMidi() {
     const items = track.length ? track : [{ root: chordSelect.value, type: selectedType }];
     const bpm = clampBpm(bpmInput.value);
-    const bytes = buildMidi(items.map(pitches), bpm, Number(beatsSelect.value), rhythmSelect.value);
+    const bytes = buildMidi(items.map(pitches), bpm, Number(beatsSelect.value));
     const link = document.createElement("a");
     link.href = URL.createObjectURL(new Blob([bytes], { type: "audio/midi" }));
     const names = items.slice(0, 4).map(({ root, type }) => `${root}-${type}`).join("_");
@@ -315,8 +305,6 @@ Object.keys(MODES).forEach((mode) => keyMode.add(new Option(mode, mode)));
 });
 sevenths.addEventListener("change", renderTrack);
 midiButton.addEventListener("click", exportMidi);
-Object.keys(RHYTHMS).forEach((name) => rhythmSelect.add(new Option(name, name)));
-rhythmSelect.addEventListener("change", saveTrack);
 volumeInput.addEventListener("input", () => {
     if (playback) playback.output.gain.value = Number(volumeInput.value);
     saveTrack();

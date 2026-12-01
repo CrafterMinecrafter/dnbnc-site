@@ -20,49 +20,13 @@ function midiNotes(notes) {
     });
 }
 
-// Ритм задан шестнадцатыми (16 шагов в такте). volume 0..1, length — в долях
-const RHYTHMS = {
-    "Beat": (step) => (step % 4 ? null : { volume: 0.8, length: 0.9 }),
-    "Strum down-up": (step) => {
-        if (step % 2) return null;
-        const up = step % 4 === 2;
-        const accent = step % 16 === 4 || step % 16 === 12;
-        return { up, volume: accent ? 1 : up ? 0.5 : 0.7, length: accent ? 0.9 : 0.5 };
-    },
-    // Рисунок Amen break: четвёртый такт отличается; тихие удары — «призрачные»
-    "Amen break": (step) => {
-        const fill = Math.floor(step / 16) % 4 === 3;
-        const s = step % 16;
-        if ((fill ? [2, 3, 10] : [0, 2, 10]).includes(s)) return { volume: 0.75, length: 0.45 };
-        if ((fill ? [4, 6, 12, 14] : [4, 12]).includes(s)) return { up: true, volume: 1, length: 0.5 };
-        if ((fill ? [9, 15] : [7, 9, 15]).includes(s)) return { up: true, volume: 0.3, length: 0.2 };
-        return null;
-    },
-};
-
-// Все удары дорожки: какой аккорд, на каком шаге и сколько звучит (в долях)
-function rhythmHits(chordCount, beats, rhythm) {
-    const total = chordCount * beats * 4;
-    const hits = [];
-    for (let step = 0; step < total; step++) {
-        const hit = RHYTHMS[rhythm](step);
-        if (hit) hits.push({ ...hit, step, chord: Math.floor(step / (beats * 4)) });
-    }
-    hits.forEach((hit, i) => {
-        const next = i + 1 < hits.length ? hits[i + 1].step : total;
-        hit.length = Math.min(hit.length, (next - hit.step) / 4);
-    });
-    return hits;
-}
-
 /**
  * @param {Array<Array<integer>>} progression - MIDI pitches of every chord in order.
  * @param {integer} bpm - Tempo.
- * @param {integer} beats - Beats per chord.
- * @param {string} rhythm - Key of RHYTHMS.
+ * @param {integer} beats - Hits per chord, one per beat.
  * @returns {Uint8Array} File contents.
  */
-function buildMidi(progression, bpm, beats, rhythm = "Beat") {
+function buildMidi(progression, bpm, beats) {
     const tempo = Math.round(60000000 / bpm); // микросекунды на четверть
     const events = [
         0, 0xff, 0x51, 0x03, (tempo >> 16) & 0xff, (tempo >> 8) & 0xff, tempo & 0xff,
@@ -75,12 +39,13 @@ function buildMidi(progression, bpm, beats, rhythm = "Beat") {
         time = tick;
     };
 
-    rhythmHits(progression.length, beats, rhythm).forEach((hit) => {
-        const start = hit.step * (MIDI_TICKS / 4);
-        const end = start + Math.round(hit.length * MIDI_TICKS * 0.95);
-        const velocity = Math.max(1, Math.round(hit.volume * 110));
-        progression[hit.chord].forEach((pitch) => push(start, 0x90, pitch, velocity));
-        progression[hit.chord].forEach((pitch) => push(end, 0x80, pitch, 0));
+    const length = Math.round(MIDI_TICKS * 0.9);
+    progression.forEach((chord, index) => {
+        for (let beat = 0; beat < beats; beat++) {
+            const start = (index * beats + beat) * MIDI_TICKS;
+            chord.forEach((pitch) => push(start, 0x90, pitch, 90));
+            chord.forEach((pitch) => push(start + length, 0x80, pitch, 0));
+        }
     });
     // Конец дорожки после последней доли, чтобы луп был ровным
     push(progression.length * beats * MIDI_TICKS, 0xff, 0x2f, 0x00);

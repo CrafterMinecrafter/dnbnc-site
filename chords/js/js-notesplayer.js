@@ -136,18 +136,16 @@ class NotesPlayer {
    * Strum exact pitches like guitar strings, one slightly after another.
    *
    * @param {Array<integer>} midis - MIDI note numbers, lowest first.
-   * @param {Object} options - start, duration, volume (0..1), up (stroke direction), destination.
+   * @param {Object} options - start, duration, volume (0..1), destination.
    */
   strum(midis, {
     start = this.context.currentTime,
     duration = 0.45,
     volume = 1,
-    up = false,
     destination = this.context.destination,
   } = {}) {
     const context = this.context;
-    const order = up ? [...midis].reverse() : midis;
-    order.forEach((midi, i) => {
+    midis.forEach((midi, i) => {
       const oscillator = context.createOscillator();
       const gain = context.createGain();
       const time = start + i * 0.01;
