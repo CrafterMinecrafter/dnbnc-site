@@ -23,7 +23,7 @@ async function loadConfig() {
         });
     } catch (error) {
         console.error('Error loading config:', error);
-        container.textContent = 'Could not load the music list. Please reload the page.';
+        container.textContent = t('Could not load the music list. Please reload the page.');
     }
 }
 

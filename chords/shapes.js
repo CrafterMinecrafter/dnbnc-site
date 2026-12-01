@@ -55,7 +55,7 @@ function detectChord(midis) {
         return {
             root: CHROMATIC[root],
             type: supported ? type : null,
-            name: `${CHROMATIC[root]}${supported ? ` ${type}` : type}${slash}`,
+            name: `${CHROMATIC[root]}${supported ? ` ${t(type)}` : type}${slash}`,
             text: text || "",
             midi: sorted,
         };
@@ -77,7 +77,7 @@ function drawShape(parent, frets, tuning) {
     const left = 30;
     const top = 30;
     const right = left + gapX * (frets.length - 1);
-    const svg = diagram(parent, right + 18, top + gapY * rows + 8, `Chord shape ${frets.map((f) => f ?? "x").join(" ")}`);
+    const svg = diagram(parent, right + 18, top + gapY * rows + 8, t("Chord shape {0}", frets.map((f) => f ?? "x").join(" ")));
     for (let i = 0; i <= rows; i++) {
         const y = top + i * gapY;
         shape(svg, "line", { x1: left, x2: right, y1: y, y2: y, stroke: "#777", "stroke-width": i === 0 && start === 1 ? 5 : 1.5 });
@@ -110,7 +110,7 @@ function renderShapes(text, output, onPlay, onAdd) {
     if (!lines.length) return;
     const tuning = parseTuning(lines[0]);
     if (!tuning) {
-        element("p", "The first line must be the tuning, for example: E A D G B E", output);
+        element("p", t("The first line must be the tuning, for example: E A D G B E"), output);
         return;
     }
     lines.slice(1).forEach((line) => {
@@ -118,7 +118,7 @@ function renderShapes(text, output, onPlay, onAdd) {
         card.className = "shape-card";
         const frets = parseShape(line, tuning.length);
         if (!frets) {
-            element("p", `${line.trim()}: expected ${tuning.length} frets or x`, card);
+            element("p", t("{0}: expected {1} frets or x", line.trim(), tuning.length), card);
             return;
         }
         const chord = detectChord(frets.flatMap((fret, i) => (fret === null ? [] : [tuning[i] + fret])));
@@ -127,13 +127,13 @@ function renderShapes(text, output, onPlay, onAdd) {
         const notes = [...new Set(chord.midi.map((midi) => CHROMATIC[midi % 12]))];
         const degrees = chordDegrees([chord.root, ...notes], chord.type).slice(1);
         element("small", notes.map((note, i) => `${note} (${degrees[i]})`).join("  "), card);
-        if (chord.text) element("small", chord.text, card);
+        if (chord.text) element("small", t(chord.text), card);
         const buttons = element("div", "", card);
-        const play = element("button", "▶ Play", buttons);
+        const play = element("button", t("▶ Play"), buttons);
         play.type = "button";
         play.addEventListener("click", () => onPlay(chord));
         if (chord.type) {
-            const add = element("button", "+ Add", buttons);
+            const add = element("button", t("+ Add"), buttons);
             add.type = "button";
             add.addEventListener("click", () => onAdd(chord));
         }

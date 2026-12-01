@@ -32,7 +32,7 @@ const NEXT_STEPS = [[3, 4, 5, 1], [4, 6], [5, 3], [4, 0, 1], [0, 5], [1, 3], [0,
 
 const pitch = (note) => CHROMATIC.indexOf(note);
 const shiftNote = (note, steps) => CHROMATIC[(((pitch(note) + steps) % 12) + 12) % 12];
-const chordName = ({ root, type }) => `${root} ${type}`;
+const chordName = ({ root, type }) => `${root} ${t(type)}`;
 const chordPitches = ({ root, type }) => CHORD_INTERVALS[type].map((i) => (pitch(root) + i) % 12);
 const scalePitches = (key) => MODES[key.mode].map((i) => (pitch(key.tonic) + i) % 12);
 const fitsScale = (chord, key) => chordPitches(chord).every((p) => scalePitches(key).includes(p));
@@ -94,59 +94,61 @@ function substitutes(chord, key, count = 3) {
 function analyzeChord(track, index, key) {
     const chord = track[index];
     const next = track.length > 1 ? track[(index + 1) % track.length] : null;
-    const result = (status, label, text, suggestions = []) => ({ status, label, text, suggestions });
+    // kind — английское название для логики, label — переведённое для экрана
+    const result = (status, kind, text, suggestions = [], ...args) =>
+        ({ status, kind, label: t(kind, ...args), text, suggestions });
 
     if (fitsScale(chord, key)) {
         const degree = MODES[key.mode].indexOf(fromTonic(chord.root, key));
         const dominant = degree === 4 && (chord.type === "Major" || chord.type === "7th");
         if (dominant && next && fitsScale(next, key) && [1, 3].includes(MODES[key.mode].indexOf(fromTonic(next.root, key)))) {
             return result("ok", "In key",
-                `The dominant usually resolves to the tonic. Moving to ${chordName(next)} sounds weaker, which may be intended.`,
+                t("The dominant usually resolves to the tonic. Moving to {0} sounds weaker, which may be intended.", chordName(next)),
                 [diatonicChord(key, 0), diatonicChord(key, 5)]);
         }
-        return result("ok", "In key", "All notes belong to the key.");
+        return result("ok", "In key", t("All notes belong to the key."));
     }
 
     if (isMinorKey(key) && key.mode !== "Harmonic minor" && fitsScale(chord, { tonic: key.tonic, mode: "Harmonic minor" })) {
         return result("color", "Harmonic minor",
-            "Uses the raised 7th degree. It pulls strongly to the tonic and is standard in minor keys.");
+            t("Uses the raised 7th degree. It pulls strongly to the tonic and is standard in minor keys."));
     }
 
     const target = dominantTarget(chord, key);
     if (target && next && next.root === target.root) {
-        return result("color", `Secondary dominant V/${romanNumeral(target, key)}`,
-            `Works well: it leads into ${chordName(next)}.`);
+        return result("color", "Secondary dominant V/{0}",
+            t("Works well: it leads into {0}.", chordName(next)), [], romanNumeral(target, key));
     }
 
     // Тритоновая замена: доминантсептаккорд на полутон выше цели
     if (chord.type === "7th" && next && next.root === shiftNote(chord.root, -1)) {
-        return result("color", "Tritone substitution", `Slides down a semitone into ${chordName(next)}.`);
+        return result("color", "Tritone substitution", t("Slides down a semitone into {0}.", chordName(next)));
     }
 
     const passing = ["Diminished", "Dim7"].includes(chord.type) && next && next.root === shiftNote(chord.root, 1);
     if (passing) {
-        return result("color", "Passing diminished", `Leads up a semitone into ${chordName(next)}.`);
+        return result("color", "Passing diminished", t("Leads up a semitone into {0}.", chordName(next)));
     }
 
     const mode = borrowedFrom(chord, key);
     if (mode) {
-        return result("color", `Borrowed from ${key.tonic} ${mode.toLowerCase()}`,
-            "Modal interchange: a colour from a parallel key. It sounds best between chords of the main key.",
-            substitutes(chord, key, 2));
+        return result("color", "Borrowed from {0} {1}",
+            t("Modal interchange: a colour from a parallel key. It sounds best between chords of the main key."),
+            substitutes(chord, key, 2), key.tonic, t(mode).toLowerCase());
     }
 
     if (target) {
-        return result("color", `Secondary dominant V/${romanNumeral(target, key)}`,
-            `It wants to resolve to ${chordName(target)}, but that chord does not follow. Add it next or replace this one.`,
-            substitutes(chord, key, 2));
+        return result("color", "Secondary dominant V/{0}",
+            t("It wants to resolve to {0}, but that chord does not follow. Add it next or replace this one.", chordName(target)),
+            substitutes(chord, key, 2), romanNumeral(target, key));
     }
 
     const foreign = chordPitches(chord)
         .filter((p) => !scalePitches(key).includes(p))
         .map((p) => CHROMATIC[p]);
     return result("out", "Out of key",
-        `${foreign.join(", ")} ${foreign.length > 1 ? "are" : "is"} not in ${key.tonic} ${key.mode.toLowerCase()} ` +
-        "and the next chord does not explain it, so it will probably sound foreign. Try:",
+        t("Not in {0} {1}: {2}. The next chord does not explain it, so it will probably sound foreign. Try:",
+            key.tonic, t(key.mode).toLowerCase(), foreign.join(", ")),
         substitutes(chord, key));
 }
 
@@ -155,7 +157,7 @@ function analyzeProgression(track, key) {
     if (!track.length) return [];
     const tips = [];
     if (!track.some((chord) => chord.root === key.tonic)) {
-        tips.push("There is no tonic chord, so the key may be unclear. Add I, or choose another key (see “Detect key”).");
+        tips.push(t("There is no tonic chord, so the key may be unclear. Add I, or choose another key (see “Detect key”)."));
     }
     return tips;
 }
@@ -260,14 +262,14 @@ function chordOptions(track, index, key, insert = false, limit = 10) {
         if (!insert && root === current.root && type === current.type) return;
         const trial = [...track];
         trial.splice(position, insert ? 0 : 1, chord);
-        const { status, label } = analyzeChord(trial, position, key);
+        const { status, label, kind } = analyzeChord(trial, position, key);
         if (status === "out") return;
         const score = neighbours.reduce((sum, other) => sum + shared(chord, other), 0) +
             (usual.includes(root) ? 4 : 0) + (!insert && root === current.root ? 2 : 0) +
             // Простые аккорды выше редких
             (["Major", "Minor", "7th", "Maj7", "Min7"].includes(type) ? 2 : 0) - (type === "5" ? 2 : 0) +
             // Среди внешних первыми идут те, что объяснены разрешением
-            (/Secondary|Tritone|Passing|Harmonic/.test(label) ? 1 : 0);
+            (/Secondary|Tritone|Passing|Harmonic/.test(kind) ? 1 : 0);
         found[status].push({ chord, label, score });
     }));
     Object.values(found).forEach((list) => list.sort((a, b) => b.score - a.score).splice(limit));

@@ -32,7 +32,7 @@ function sendChordToGuitar(root = chordSelect.value, type = selectedType) {
     if (!chords[root]) return;
     const notes = chords[root][type];
     guitarFrame.contentWindow.postMessage(
-        { type: "chord", name: `${root}-${type}`, notes, degrees: chordDegrees(notes, type) },
+        { type: "chord", name: `${root} ${t(type)}`, notes, degrees: chordDegrees(notes, type) },
         location.origin
     );
 }
@@ -57,7 +57,7 @@ async function fetchChords() {
         document.dispatchEvent(new Event("chords-loaded"));
     } catch (error) {
         console.error("Error loading chords:", error);
-        chordOutput.textContent = "Could not load chords. Please reload the page.";
+        chordOutput.textContent = t("Could not load chords. Please reload the page.");
     }
 }
 
@@ -81,7 +81,8 @@ function updateChordButtons() {
     types.forEach((type) => {
         const button = document.createElement("button");
         button.type = "button";
-        button.textContent = type; // Тип аккорда (например, major, minor)
+        button.textContent = t(type); // Тип аккорда (например, major, minor)
+        button.dataset.type = type;
         button.addEventListener("click", () => {
             selectedType = type;
             updateChordOutput();
@@ -97,7 +98,7 @@ function selectedNotes() {
 
 function updateChordOutput() {
     for (const button of chordButtons.children) {
-        button.classList.toggle("active", button.textContent === selectedType);
+        button.classList.toggle("active", button.dataset.type === selectedType);
     }
     // Каждая нота выделяется своим цветом
     // Октавы совпадают с тем, что играет плеер: от тоники в 3-й октаве вверх
@@ -110,7 +111,7 @@ function updateChordOutput() {
             return `<span class="chord-note" style="color:${noteColors[note]}">${note}${octave}<small>${degrees[i]}</small></span>`;
         })
         .join(" ");
-    chordOutput.innerHTML = `${chordSelect.value}-${selectedType} <span style="color:#00B244">|</span> Notes: ${coloredNotes}`;
+    chordOutput.innerHTML = `${chordSelect.value} ${t(selectedType)} <span style="color:#00B244">|</span> ${t("Notes:")} ${coloredNotes}`;
     sendChordToGuitar();
 }
 

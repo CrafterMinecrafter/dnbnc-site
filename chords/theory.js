@@ -43,7 +43,7 @@ function diagram(parent, width, height, description) {
 
 // Круг из 12 полутонов: вершины фигуры — ноты аккорда
 function drawCircle(parent, notes, degrees) {
-    const svg = diagram(parent, 360, 360, `Chromatic circle with the notes ${notes.join(", ")}`);
+    const svg = diagram(parent, 360, 360, t("Chromatic circle with the notes {0}", notes.join(", ")));
     const point = (steps, radius) => {
         const angle = (steps / 12) * 2 * Math.PI - Math.PI / 2;
         return [180 + radius * Math.cos(angle), 180 + radius * Math.sin(angle)];
@@ -69,7 +69,7 @@ function drawCircle(parent, notes, degrees) {
 
 // Линейка полутонов от тоники до октавы
 function drawRuler(parent, notes, degrees) {
-    const svg = diagram(parent, 660, 100, "Semitones from the root and the degrees of the chord");
+    const svg = diagram(parent, 660, 100, t("Semitones from the root and the degrees of the chord"));
     for (let steps = 0; steps <= 12; steps++) {
         const note = CHROMATIC[(CHROMATIC.indexOf(notes[0]) + steps) % 12];
         const index = notes.indexOf(note);
@@ -86,7 +86,7 @@ function drawRuler(parent, notes, degrees) {
 
 // Мажорная гамма: тон, тон, полутон, тон, тон, тон, полутон
 function drawScale(parent, root) {
-    const svg = diagram(parent, 660, 110, `${root} major scale`);
+    const svg = diagram(parent, 660, 110, t("{0} major scale", root));
     const steps = [0, 2, 4, 5, 7, 9, 11, 12];
     steps.forEach((step, i) => {
         const x = 30 + i * 85;
@@ -95,7 +95,7 @@ function drawScale(parent, root) {
         label(svg, x, 96, String((i % 7) + 1));
         if (i < 7) {
             const whole = steps[i + 1] - step === 2;
-            label(svg, x + 42, 20, whole ? "T" : "S", 15, whole ? "#fff" : "#FFD43B");
+            label(svg, x + 42, 20, t(whole ? "T" : "S"), 15, whole ? "#fff" : "#FFD43B");
             shape(svg, "path", { d: `M${x + 10} 33 Q${x + 42} 18 ${x + 75} 33`, fill: "none", stroke: "#777" });
         }
     });
@@ -131,37 +131,35 @@ function renderHelp(body, chords, root, type, onPick) {
     const degrees = chordDegrees(notes, type);
     body.innerHTML = "";
 
-    element("p", "A degree is the position of a note counted from the root (1). " +
-        "Numbers come from the major scale; ♭ lowers a degree by one semitone, ♯ raises it.", body);
+    element("p", t("A degree is the position of a note counted from the root (1). Numbers come from the major scale; ♭ lowers a degree by one semitone, ♯ raises it."), body);
 
-    element("h3", `1. ${root} major scale`, body);
+    element("h3", t("1. {0} major scale", root), body);
     drawScale(body, root);
-    element("p", "T = whole tone (2 frets), S = semitone (1 fret).", body);
+    element("p", t("T = whole tone (2 frets), S = semitone (1 fret)."), body);
 
-    element("h3", `2. ${root}-${type}: ${degrees.join(" – ")}`, body);
+    element("h3", `2. ${root} ${t(type)}: ${degrees.join(" – ")}`, body);
     drawCircle(body, notes, degrees);
     drawRuler(body, notes, degrees);
-    element("p", "Green is the root, purple are the other chord notes. One semitone equals one fret.", body);
+    element("p", t("Green is the root, purple are the other chord notes. One semitone equals one fret."), body);
 
-    element("h3", "3. Chord formulas", body);
+    element("h3", t("3. Chord formulas"), body);
     const types = Object.keys(chords[root]);
-    const rows = table(body, ["Chord", "Degrees", `Notes from ${root}`], types.map((name) => [
-        name,
+    const rows = table(body, [t("Chord"), t("Degrees"), t("Notes from {0}", root)], types.map((name) => [
+        t(name),
         chordDegrees(chords[root][name], name).join("  "),
         chords[root][name].join("  "),
     ]));
     rows[types.indexOf(type)].className = "current";
 
-    element("h3", `4. Chords on the degrees of ${root} major`, body);
-    element("p", "Roman numerals show which scale degree a chord is built on: capitals are major, " +
-        "small letters minor, ° diminished. Click a chord to select it.", body);
+    element("h3", t("4. Chords on the degrees of {0} major", root), body);
+    element("p", t("Roman numerals show which scale degree a chord is built on: capitals are major, small letters minor, ° diminished. Click a chord to select it."), body);
     const row = element("div", "", body);
     row.className = "row";
     DIATONIC.forEach(([numeral, step, quality]) => {
         const chordRoot = CHROMATIC[(CHROMATIC.indexOf(root) + step) % 12];
-        const button = element("button", `${numeral}: ${chordRoot} ${quality}`, row);
+        const button = element("button", `${numeral}: ${chordRoot} ${t(quality)}`, row);
         button.type = "button";
         button.addEventListener("click", () => onPick(chordRoot, quality));
     });
-    element("p", "Popular progressions: I – V – vi – IV, ii – V – I, I – IV – V.", body);
+    element("p", t("Popular progressions: I – V – vi – IV, ii – V – I, I – IV – V."), body);
 }

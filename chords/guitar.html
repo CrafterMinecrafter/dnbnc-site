@@ -191,6 +191,7 @@
         <table id="neck"></table>
     </div>
 
+    <script src="../scripts/i18n.js"></script>
     <script>
         const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
         const NOTE_COLORS = ["#FF4D4D", "#FF6600", "#FF8000", "#FF9900", "#FFFF00", "#99FF00",
@@ -310,7 +311,7 @@
 
         function createTuningSelect(index) {
             const select = document.createElement("select");
-            select.setAttribute("aria-label", `Tuning of string ${6 - index}`);
+            select.setAttribute("aria-label", t("Tuning of string {0}", 6 - index));
             for (let midi = STANDARD[index] - 7; midi <= STANDARD[index] + 5; midi++) {
                 select.add(new Option(fullName(midi), midi, false, midi === tuning[index]));
             }
@@ -335,7 +336,7 @@
             const header = neck.insertRow();
             ["Tune", "0"].concat(Array.from({ length: fretCount }, (_, i) => i + 1)).forEach((text) => {
                 const th = document.createElement("th");
-                th.textContent = text;
+                th.textContent = t(text);
                 header.append(th);
             });
 
@@ -378,7 +379,7 @@
                 }
             });
             if (chord) {
-                chordName.textContent = `${chord.name}: ${chord.notes.join(", ")} — click any note to hear it`;
+                chordName.textContent = t("{0}: {1} — click any note to hear it", chord.name, chord.notes.join(", "));
             }
         }
 
@@ -396,9 +397,9 @@
             reportHeight();
         });
 
-        presetSelect.add(new Option("Custom", ""));
+        presetSelect.add(new Option(t("Custom"), ""));
         presetSelect.options[0].disabled = true;
-        Object.keys(PRESETS).forEach((name) => presetSelect.add(new Option(name, name)));
+        Object.keys(PRESETS).forEach((name) => presetSelect.add(new Option(t(name), name)));
         presetSelect.addEventListener("change", () => {
             tuning = [...PRESETS[presetSelect.value]];
             saveSettings();

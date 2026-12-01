@@ -127,7 +127,7 @@ function renderCard(chord, index, analysis) {
     item.className = analysis.status;
     const numeral = element("span", romanNumeral(chord, currentKey()), item);
     numeral.className = "numeral";
-    makeButton(item, chordName(chord), () => preview(chord), `Play ${chordName(chord)}`);
+    makeButton(item, chordName(chord), () => preview(chord), t("Play {0}", chordName(chord)));
     const notes = chords[chord.root][chord.type];
     const degrees = chordDegrees(notes, chord.type);
     const row = element("div", "", item);
@@ -137,27 +137,27 @@ function renderCard(chord, index, analysis) {
         cell.style.color = noteColors[note];
         element("small", degrees[i], cell);
     });
-    element("span", analysis.label + (chord.midi ? " · your shape" : ""), item).className = "status";
+    element("span", analysis.label + (chord.midi ? ` · ${t("your shape")}` : ""), item).className = "status";
 
     const tone = element("div", "", item);
     tone.className = "controls";
-    makeButton(tone, "−", () => transposeChord(index, -1), "Chord a semitone down");
+    makeButton(tone, "−", () => transposeChord(index, -1), t("Chord a semitone down"));
     const select = element("select", "", tone);
-    select.setAttribute("aria-label", "Chord type");
-    Object.keys(chords[chord.root]).forEach((type) => select.add(new Option(type, type, false, type === chord.type)));
+    select.setAttribute("aria-label", t("Chord type"));
+    Object.keys(chords[chord.root]).forEach((type) => select.add(new Option(t(type), type, false, type === chord.type)));
     select.addEventListener("change", () => {
         change(() => (track[index] = { root: chord.root, type: select.value }));
         preview(track[index]);
     });
-    makeButton(tone, "+", () => transposeChord(index, 1), "Chord a semitone up");
+    makeButton(tone, "+", () => transposeChord(index, 1), t("Chord a semitone up"));
 
     const order = element("div", "", item);
     order.className = "controls";
     const move = (to) => () => change(() => track.splice(to, 0, ...track.splice(index, 1)));
-    makeButton(order, "◀", move(index - 1), "Move left").disabled = index === 0;
-    makeButton(order, "▶", move(index + 1), "Move right").disabled = index === track.length - 1;
-    makeButton(order, "×", () => change(() => track.splice(index, 1)), `Remove ${chordName(chord)}`);
-    makeButton(item, "Fitting chords", () => {
+    makeButton(order, "◀", move(index - 1), t("Move left")).disabled = index === 0;
+    makeButton(order, "▶", move(index + 1), t("Move right")).disabled = index === track.length - 1;
+    makeButton(order, "×", () => change(() => track.splice(index, 1)), t("Remove {0}", chordName(chord)));
+    makeButton(item, t("Fitting chords"), () => {
         openOptions = openOptions && openOptions.chord === chord ? null : { index, chord };
         renderOptions();
         document.getElementById("chord-options").scrollIntoView({ block: "nearest" });
@@ -175,13 +175,13 @@ function renderOptions() {
     const { index, chord } = openOptions;
     const key = currentKey();
     [["Replace", false], ["Insert after", true]].forEach(([title, insert]) => {
-        element("h4", `${title} #${index + 1} ${chordName(chord)}`, panel);
+        element("h4", `${t(title)} #${index + 1} ${chordName(chord)}`, panel);
         const found = chordOptions(track, index, key, insert);
         [["In key", found.ok], ["Colour", found.color]].forEach(([group, list]) => {
             if (!list.length) return;
             const row = element("div", "", panel);
             row.className = "row palette";
-            element("span", `${group}:`, row);
+            element("span", `${t(group)}:`, row);
             list.forEach(({ chord: option, label }) => {
                 const button = makeButton(row, chordName(option), () => {
                     openOptions = null;
@@ -199,9 +199,9 @@ function renderPresets() {
     container.innerHTML = "";
     PRESETS.forEach(([name, steps]) => {
         const list = presetChords(steps, currentKey());
-        const button = makeButton(container, name, () => {
+        const button = makeButton(container, t(name), () => {
             change(() => track.push(...list));
-        }, `Add ${list.map(chordName).join(", ")}`);
+        }, t("Add {0}", list.map(chordName).join(", ")));
         const short = { "Major": "", "Minor": "m", "7th": "7", "Maj7": "maj7", "Min7": "m7" };
         element("small", list.map(({ root, type }) => root + short[type]).join(" "), button);
     });
@@ -221,14 +221,14 @@ function renderTips(analyses) {
         analysis.suggestions.forEach((suggestion) => {
             // Совет о разрешении доминанты относится к следующему аккорду
             const target = analysis.status === "ok" ? (index + 1) % track.length : index;
-            makeButton(buttons, `Replace #${target + 1} with ${chordName(suggestion)}`, () => {
+            makeButton(buttons, t("Replace #{0} with {1}", target + 1, chordName(suggestion)), () => {
                 change(() => (track[target] = { ...suggestion }));
                 preview(suggestion);
             });
         });
     });
     if (track.length && !list.children.length) {
-        element("li", "Everything fits the key.", list).className = "ok";
+        element("li", t("Everything fits the key."), list).className = "ok";
     }
 }
 
@@ -239,7 +239,7 @@ function renderPalette(id, list) {
         const button = makeButton(container, chordName(chord), () => {
             change(() => track.push({ ...chord }));
             preview(chord);
-        }, `Add ${chordName(chord)} to the progression`);
+        }, t("Add {0} to the progression", chordName(chord)));
         element("small", romanNumeral(chord, currentKey()), button);
     });
 }
@@ -302,7 +302,7 @@ function startTrack() {
     playback = { output, uiTimers: [], index: 0, beat: 0, nextTime: context.currentTime + 0.05 };
     scheduleBeats();
     playback.timer = setInterval(scheduleBeats, 50);
-    trackPlayButton.textContent = "Stop";
+    trackPlayButton.textContent = t("Stop");
 }
 
 function stopTrack() {
@@ -311,7 +311,7 @@ function stopTrack() {
     playback.uiTimers.forEach(clearTimeout);
     playback.output.disconnect(); // глушим уже запланированные удары
     playback = null;
-    trackPlayButton.textContent = "Play Track";
+    trackPlayButton.textContent = t("Play Track");
     [...trackList.children].forEach((item) => item.classList.remove("playing"));
     sendChordToGuitar();
 }
@@ -346,7 +346,7 @@ transposeButtons.forEach(([button, steps]) => button.addEventListener("click", (
     keyTonic.value = shiftNote(keyTonic.value, steps);
 })));
 CHROMATIC.forEach((note) => keyTonic.add(new Option(note, note)));
-Object.keys(MODES).forEach((mode) => keyMode.add(new Option(mode, mode)));
+Object.keys(MODES).forEach((mode) => keyMode.add(new Option(t(mode), mode)));
 [keyTonic, keyMode].forEach((select) => {
     let previous;
     select.addEventListener("focus", () => (previous = currentKey()));
@@ -366,8 +366,8 @@ document.getElementById("type-form").addEventListener("submit", (event) => {
     // Нераспознанное остаётся в поле, чтобы исправить
     typeInput.value = unknown.join(" ");
     document.getElementById("type-message").textContent = unknown.length
-        ? `Added ${typed.length}. Not recognised: ${unknown.join(", ")}`
-        : `Added ${typed.length}: ${typed.map(chordName).join(", ")}`;
+        ? t("Added {0}. Not recognised: {1}", typed.length, unknown.join(", "))
+        : t("Added {0}: {1}", typed.length, typed.map(chordName).join(", "));
 });
 volumeInput.addEventListener("input", () => {
     if (playback) playback.output.gain.value = Number(volumeInput.value);
