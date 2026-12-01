@@ -115,14 +115,14 @@
 
         .note {
             position: relative;
-            width: 30px;
-            height: 30px;
+            width: 34px;
+            height: 34px;
             padding: 0;
             border: 2px solid transparent;
             border-radius: 50%;
             background-color: var(--color);
             color: #000;
-            font-size: 13px;
+            font-size: 12px;
             font-weight: bold;
             cursor: pointer;
         }
@@ -278,7 +278,7 @@
             const button = document.createElement("button");
             button.type = "button";
             button.className = "note";
-            button.textContent = noteName(midi);
+            button.textContent = fullName(midi);
             button.title = `${fullName(midi)} — ${frequency(midi).toFixed(1)} Hz`;
             button.setAttribute("aria-label", button.title);
             button.dataset.midi = midi;

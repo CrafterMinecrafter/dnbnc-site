@@ -19,6 +19,8 @@ const noteColors = {
     B: "#8C9BFF", // Light Blue
 };
 
+const noteOrder = Object.keys(noteColors);
+
 let chords = {};
 let selectedType = "Major";
 let player = null;
@@ -96,8 +98,14 @@ function updateChordOutput() {
         button.classList.toggle("active", button.textContent === selectedType);
     }
     // Каждая нота выделяется своим цветом
-    const coloredNotes = selectedNotes()
-        .map((note) => `<span style="color:${noteColors[note]}">${note}</span>`)
+    // Октавы совпадают с тем, что играет плеер: от тоники в 4-й октаве вверх
+    const notes = selectedNotes();
+    const rootIndex = noteOrder.indexOf(notes[0]);
+    const coloredNotes = notes
+        .map((note) => {
+            const octave = noteOrder.indexOf(note) < rootIndex ? 5 : 4;
+            return `<span style="color:${noteColors[note]}">${note}${octave}</span>`;
+        })
         .join(", ");
     chordOutput.innerHTML = `${chordSelect.value}-${selectedType} <span style="color:#00B244">|</span> Notes: ${coloredNotes}`;
     sendChordToGuitar();
