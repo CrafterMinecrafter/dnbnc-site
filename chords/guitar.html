@@ -6,76 +6,154 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Guitar neck</title>
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
         body {
+            margin: 0;
+            padding: 12px;
             font-family: Arial, sans-serif;
             background-color: #121212;
             color: #e0e0e0;
             text-align: center;
-            margin: 0;
-            padding: 10px;
         }
-        
+
         h1 {
-            font-size: 24px;
-            margin-bottom: 20px;
+            margin: 0 0 12px;
+            font-size: 22px;
             color: #fff;
         }
-        
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 10px 18px;
+            font-size: 14px;
+        }
+
+        select,
+        input,
+        .controls button {
+            font: inherit;
+            font-size: 14px;
+            background-color: #333;
+            color: #fff;
+            border: 1px solid #555;
+            border-radius: 4px;
+            padding: 5px 8px;
+        }
+
+        select,
+        .controls button {
+            cursor: pointer;
+        }
+
+        .controls button:hover {
+            background-color: #8e44ad;
+        }
+
+        #chordName {
+            min-height: 20px;
+            margin: 10px 0 0;
+            font-size: 14px;
+            color: #aaa;
+        }
+
+        #scroll {
+            overflow-x: auto;
+            padding-bottom: 4px;
+        }
+
         table {
             width: 100%;
-            margin: 20px auto;
-            border-spacing: 0;
+            margin-top: 6px;
             border-collapse: collapse;
         }
-        
-        #guitarFretboardContainer {
-            overflow-x: auto;
-        }
-        
-        th,
-        td {
-            padding: 10px;
-            border: 1px solid #333;
-            text-align: center;
-        }
-        
+
         th {
-            background-color: #2d2d2d;
-            color: #fff;
+            padding: 6px 0;
+            font-size: 12px;
+            color: #999;
         }
-        
+
         td {
-            background-color: #212121;
-            font-size: 14px;
-            color: #fff;
+            padding: 0;
+            min-width: 44px;
+            height: 38px;
         }
-        
-        td:hover {
-            background-color: #3b3b3b;
-            cursor: pointer;
+
+        /* Fretboard: frets are vertical borders, strings are horizontal lines */
+
+        td.fret {
+            position: relative;
+            background-color: #2b1d16;
+            border-right: 3px solid #8d8d8d;
         }
-        
-        td:first-child {
+
+        td.fret::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: -3px;
+            top: 50%;
+            height: var(--gauge);
+            background: linear-gradient(#ddd, #777);
+        }
+
+        td.open {
+            background-color: #1c1c1c;
+            border-right: 7px solid #e8dfc8;
+        }
+
+        td.tuning {
+            padding-right: 6px;
+            width: 70px;
+        }
+
+        .note {
+            position: relative;
+            width: 30px;
+            height: 30px;
+            padding: 0;
+            border: 2px solid transparent;
+            border-radius: 50%;
+            background-color: var(--color);
+            color: #000;
+            font-size: 13px;
             font-weight: bold;
-            background-color: #616161;
-            color: #fff;
-        }
-        
-        select {
-            font-size: 14px;
-            background-color: #333;
-            color: #fff;
-            border: 1px solid #444;
-            padding: 5px;
             cursor: pointer;
         }
-        
-        input {
+
+        .note:hover,
+        .note:focus-visible {
+            border-color: #fff;
+        }
+
+        .note.dim {
+            opacity: 0.12;
+        }
+
+        .note.dim:hover {
+            opacity: 0.8;
+        }
+
+        .note.root {
+            border-color: #fff;
+            box-shadow: 0 0 8px 2px #fff;
+        }
+
+        .note.ringing {
+            transform: scale(1.25);
+        }
+
+        tr.markers td {
+            height: 18px;
+            color: #8e44ad;
             font-size: 14px;
-            background-color: #333;
-            color: #fff;
-            border: 1px solid #444;
-            padding: 5px;
+            letter-spacing: 3px;
         }
     </style>
 </head>
@@ -84,165 +162,243 @@
 
     <h1>Guitar neck</h1>
 
-    <label for="fretCount">Select number of frets: </label>
-    <input type="number" id="fretCount" min="1" max="24" value="14" onchange="updateFretboard()">
+    <div class="controls">
+        <label>Tuning: <select id="preset"></select></label>
+        <label>Frets: <input type="number" id="fretCount" min="1" max="24" value="15"></label>
+        <label><input type="checkbox" id="onlyChord" checked> Highlight chord</label>
+        <button type="button" id="strum">Strum open strings</button>
+    </div>
 
-    <div id="guitarFretboardContainer"></div>
-    <!-- Здесь будет гриф -->
+    <p id="chordName">Click any note to hear it</p>
+    <div id="scroll">
+        <table id="neck"></table>
+    </div>
 
     <script>
-        const chromaticScale = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+        const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+        const NOTE_COLORS = ["#FF4D4D", "#FF6600", "#FF8000", "#FF9900", "#FFFF00", "#99FF00",
+            "#66FF33", "#33FF66", "#00FF99", "#00FFFF", "#33AAFF", "#8C9BFF"
+        ];
 
-        const noteColors = {
-            C: "#FF4D4D",
-            "C#": "#FF6600",
-            D: "#FF8000",
-            "D#": "#FF9900",
-            E: "#FFFF00",
-            F: "#99FF00",
-            "F#": "#66FF33",
-            G: "#33FF66",
-            "G#": "#00FF99",
-            A: "#00FFFF",
-            "A#": "#0099FF",
-            B: "#0000FF",
+        // MIDI numbers from the lowest (6th) string to the highest (1st). E2 = 40.
+        const PRESETS = {
+            "Standard (E A D G B E)": [40, 45, 50, 55, 59, 64],
+            "Half step down": [39, 44, 49, 54, 58, 63],
+            "D Standard": [38, 43, 48, 53, 57, 62],
+            "Drop D": [38, 45, 50, 55, 59, 64],
+            "Drop C": [36, 43, 48, 53, 57, 62],
+            "Open G": [38, 43, 50, 55, 59, 62],
+            "Open D": [38, 45, 50, 54, 57, 62],
+            "DADGAD": [38, 45, 50, 55, 57, 62]
         };
+        const STANDARD = PRESETS["Standard (E A D G B E)"];
+        const STORAGE_KEY = "dnbncGuitar";
 
-        const tunings = {
-            "E": "E",
-            "F": "F",
-            "F#": "F#",
-            "G": "G",
-            "G#": "G#",
-            "A": "A",
-            "A#": "A#",
-            "B": "B",
-            "C": "C",
-            "C#": "C#",
-            "D": "D",
-            "D#": "D#"
-        };
+        const neck = document.getElementById("neck");
+        const presetSelect = document.getElementById("preset");
+        const fretInput = document.getElementById("fretCount");
+        const onlyChord = document.getElementById("onlyChord");
+        const chordName = document.getElementById("chordName");
 
-        let currentTuning = ["E", "A", "D", "G", "B", "E"];
-        let fretCount = 14; // По умолчанию 12 ладов
+        let tuning = [...STANDARD];
+        let fretCount = 15;
+        let chord = null; // {name, notes} sent by the chord checker page
 
-        // Сохранение настроек в куки
-        function saveTuningToCookies() {
-            document.cookie = "guitarTuning=" + JSON.stringify(currentTuning) + ";path=/";
+        const noteName = (midi) => NOTE_NAMES[midi % 12];
+        const fullName = (midi) => noteName(midi) + (Math.floor(midi / 12) - 1);
+        const frequency = (midi) => 440 * Math.pow(2, (midi - 69) / 12);
+        // Each string can be tuned 7 semitones down or 5 up from standard
+        const isValidString = (midi, i) => Number.isInteger(midi) && midi >= STANDARD[i] - 7 && midi <= STANDARD[i] + 5;
+        const clampFrets = (value) => Math.min(24, Math.max(1, parseInt(value, 10) || 15));
+
+        function loadSettings() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+                if (!saved) return;
+                if (Array.isArray(saved.tuning) && saved.tuning.length === 6 && saved.tuning.every(isValidString)) {
+                    tuning = saved.tuning;
+                }
+                fretCount = clampFrets(saved.frets);
+            } catch (error) {
+                console.error("Could not load guitar settings:", error);
+            }
         }
 
-        // Загрузка настроек из куки
-        function loadTuningFromCookies() {
-            const cookie = document.cookie.split('; ').find(row => row.startsWith('guitarTuning='));
-            if (cookie) {
-                try {
-                    const saved = JSON.parse(cookie.split('=')[1]);
-                    if (Array.isArray(saved) && saved.length === 6 && saved.every(note => chromaticScale.includes(note))) {
-                        currentTuning = saved;
-                    }
-                } catch (error) {
-                    console.error('Ignoring broken tuning cookie:', error);
+        function saveSettings() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({ tuning, frets: fretCount }));
+            } catch (error) {
+                console.error("Could not save guitar settings:", error);
+            }
+        }
+
+        // ---- Sound ----
+        let audio = null;
+        let output = null;
+        let wave = null;
+
+        function initAudio() {
+            if (!audio) {
+                audio = new(window.AudioContext || window.webkitAudioContext)();
+                // Compressor keeps six strings together from clipping
+                output = audio.createDynamicsCompressor();
+                output.connect(audio.destination);
+                // Harmonics of a plucked string; the pitch stays exact
+                const harmonics = [0, 1, 0.55, 0.35, 0.2, 0.14, 0.09, 0.06, 0.04];
+                wave = audio.createPeriodicWave(new Float32Array(harmonics.length), new Float32Array(harmonics));
+            }
+            audio.resume();
+        }
+
+        function pluck(midi, delay = 0) {
+            initAudio();
+            const start = audio.currentTime + delay;
+            const oscillator = audio.createOscillator();
+            const filter = audio.createBiquadFilter();
+            const gain = audio.createGain();
+            const freq = frequency(midi);
+
+            oscillator.setPeriodicWave(wave);
+            oscillator.frequency.value = freq;
+            // High harmonics fade first, like on a real string
+            filter.type = "lowpass";
+            filter.frequency.setValueAtTime(Math.min(freq * 10, 12000), start);
+            filter.frequency.exponentialRampToValueAtTime(freq * 2, start + 1);
+            gain.gain.setValueAtTime(0, start);
+            gain.gain.linearRampToValueAtTime(0.3, start + 0.005);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + 1.8);
+
+            oscillator.connect(filter).connect(gain).connect(output);
+            oscillator.start(start);
+            oscillator.stop(start + 1.8);
+        }
+
+        // ---- Fretboard ----
+        function createNote(midi) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "note";
+            button.textContent = noteName(midi);
+            button.title = `${fullName(midi)} — ${frequency(midi).toFixed(1)} Hz`;
+            button.setAttribute("aria-label", button.title);
+            button.dataset.midi = midi;
+            button.style.setProperty("--color", NOTE_COLORS[midi % 12]);
+            button.addEventListener("click", () => {
+                pluck(midi);
+                button.classList.add("ringing");
+                setTimeout(() => button.classList.remove("ringing"), 200);
+            });
+            return button;
+        }
+
+        function createTuningSelect(index) {
+            const select = document.createElement("select");
+            select.setAttribute("aria-label", `Tuning of string ${6 - index}`);
+            for (let midi = STANDARD[index] - 7; midi <= STANDARD[index] + 5; midi++) {
+                select.add(new Option(fullName(midi), midi, false, midi === tuning[index]));
+            }
+            select.addEventListener("change", () => {
+                tuning[index] = Number(select.value);
+                saveSettings();
+                render();
+            });
+            return select;
+        }
+
+        function addCell(row, className, child) {
+            const cell = row.insertCell();
+            cell.className = className;
+            if (child) cell.append(child);
+            return cell;
+        }
+
+        function render() {
+            neck.innerHTML = "";
+
+            const header = neck.insertRow();
+            ["Tune", "0"].concat(Array.from({ length: fretCount }, (_, i) => i + 1)).forEach((text) => {
+                const th = document.createElement("th");
+                th.textContent = text;
+                header.append(th);
+            });
+
+            // Same view as in tabs: the thinnest string is on top
+            for (let i = 5; i >= 0; i--) {
+                const row = neck.insertRow();
+                row.style.setProperty("--gauge", `${1 + (5 - i) * 0.6}px`);
+                addCell(row, "tuning", createTuningSelect(i));
+                for (let fret = 0; fret <= fretCount; fret++) {
+                    addCell(row, fret ? "fret" : "open", createNote(tuning[i] + fret));
                 }
             }
-        }
 
-        // Функция для создания грифа
-        function createGuitarFretboard() {
-            loadTuningFromCookies(); // Загружаем настройки при создании грифа
-
-            const table = document.createElement('table');
-
-            // Заголовок таблицы
-            const headerRow = document.createElement('tr');
-            const th = document.createElement('th');
-            th.textContent = 'String';
-            headerRow.appendChild(th);
-
-            for (let fret = 1; fret <= fretCount; fret++) {
-                const th = document.createElement('th');
-                th.textContent = fret;
-                headerRow.appendChild(th);
-            }
-            table.appendChild(headerRow);
-
-            // Струны с выпадающим списком
-            for (let i = 0; i < 6; i++) {
-                const row = document.createElement('tr');
-
-                // Создаем выпадающий список для изменения ноты струны
-                const td = document.createElement('td');
-                const select = document.createElement('select');
-                select.addEventListener('change', updateStringNote);
-                select.setAttribute('data-string-index', i);
-
-                Object.keys(tunings).forEach(note => {
-                    const option = document.createElement('option');
-                    option.value = note;
-                    option.textContent = note;
-                    if (currentTuning[i] === note) option.selected = true;
-                    select.appendChild(option);
-                });
-
-                td.appendChild(select);
-                row.appendChild(td);
-
-                // Лады для каждой струны
-                for (let fret = 1; fret <= fretCount; fret++) {
-                    const td = document.createElement('td');
-                    td.classList.add('fret');
-                    td.innerHTML = getNoteForFret(currentTuning[i], fret);
-                    row.appendChild(td);
-                }
-
-                table.appendChild(row);
+            const markers = neck.insertRow();
+            markers.className = "markers";
+            addCell(markers, "");
+            for (let fret = 0; fret <= fretCount; fret++) {
+                const cell = addCell(markers, "");
+                if (fret && fret % 12 === 0) cell.textContent = "●●";
+                else if ([3, 5, 7, 9].includes(fret % 12)) cell.textContent = "●";
             }
 
-            const container = document.getElementById('guitarFretboardContainer');
-            container.innerHTML = ''; // Очистить контейнер перед добавлением нового грифа
-            container.appendChild(table);
+            const preset = Object.keys(PRESETS).find((name) => PRESETS[name].join() === tuning.join());
+            presetSelect.value = preset || "";
+            highlight();
+            reportHeight();
         }
 
-        // Функция для обновления начальной ноты струны
-        function updateStringNote(event) {
-            const stringIndex = event.target.getAttribute('data-string-index');
-            currentTuning[stringIndex] = event.target.value;
-            updateGuitarTuning();
-            saveTuningToCookies(); // Сохраняем настройки в куки
-        }
-
-        // Функция для обновления грифа
-        function updateGuitarTuning() {
-            const rows = document.querySelectorAll('table tr');
-
-            // Обновляем ноты на струнах
-            for (let i = 0; i < 6; i++) {
-                const row = rows[i + 1];
-                const cells = row.getElementsByTagName('td');
-
-                for (let fret = 1; fret <= fretCount; fret++) {
-                    cells[fret].innerHTML = getNoteForFret(currentTuning[i], fret);
-                }
+        function highlight() {
+            const active = chord && onlyChord.checked;
+            neck.querySelectorAll(".note").forEach((button) => {
+                const name = noteName(Number(button.dataset.midi));
+                button.classList.toggle("dim", Boolean(active) && !chord.notes.includes(name));
+                button.classList.toggle("root", Boolean(active) && name === chord.notes[0]);
+            });
+            if (chord) {
+                chordName.textContent = `${chord.name}: ${chord.notes.join(", ")} — click any note to hear it`;
             }
         }
 
-        // Функция для получения ноты на ладу с цветом
-        function getNoteForFret(openNote, fret) {
-            const noteIndex = (chromaticScale.indexOf(openNote) + fret) % 12;
-            const note = chromaticScale[noteIndex];
-            const noteColor = noteColors[note] || "#000000";
-            return `<span style="color:${noteColor}"><b>${note}</b></span>`;
+        // Lets the parent page fit the iframe to the content
+        function reportHeight() {
+            if (window.parent !== window) {
+                window.parent.postMessage({ type: "guitar-height", height: document.body.offsetHeight }, location.origin);
+            }
         }
 
-        // Функция для обновления количества ладов
-        function updateFretboard() {
-            const input = document.getElementById("fretCount");
-            fretCount = Math.min(24, Math.max(1, parseInt(input.value, 10) || 14));
-            input.value = fretCount;
-            createGuitarFretboard(); // Перерисовываем гриф с новым количеством ладов
-        }
+        window.addEventListener("message", (event) => {
+            if (event.origin !== location.origin || !event.data || event.data.type !== "chord") return;
+            chord = { name: event.data.name, notes: event.data.notes };
+            highlight();
+            reportHeight();
+        });
 
-        // Инициализация грифа
-        createGuitarFretboard();
+        presetSelect.add(new Option("Custom", ""));
+        presetSelect.options[0].disabled = true;
+        Object.keys(PRESETS).forEach((name) => presetSelect.add(new Option(name, name)));
+        presetSelect.addEventListener("change", () => {
+            tuning = [...PRESETS[presetSelect.value]];
+            saveSettings();
+            render();
+        });
+        fretInput.addEventListener("change", () => {
+            fretCount = clampFrets(fretInput.value);
+            fretInput.value = fretCount;
+            saveSettings();
+            render();
+        });
+        onlyChord.addEventListener("change", highlight);
+        document.getElementById("strum").addEventListener("click", () => {
+            tuning.forEach((midi, i) => pluck(midi, i * 0.06));
+        });
+        window.addEventListener("resize", reportHeight);
+
+        loadSettings();
+        fretInput.value = fretCount;
+        render();
+        if (window.parent !== window) {
+            window.parent.postMessage({ type: "guitar-ready" }, location.origin);
+        }
     </script>
 
 </body>

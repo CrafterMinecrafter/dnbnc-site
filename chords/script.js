@@ -15,13 +15,30 @@ const noteColors = {
     G: "#33FF66", // Medium Spring Green
     "G#": "#00FF99", // Aquamarine
     A: "#00FFFF", // Cyan
-    "A#": "#0099FF", // Dodger Blue
-    B: "#0000FF", // Bright Blue
+    "A#": "#33AAFF", // Dodger Blue
+    B: "#8C9BFF", // Light Blue
 };
 
 let chords = {};
 let selectedType = "Major";
 let player = null;
+
+const guitarFrame = document.getElementById("guitar-frame");
+
+// Показываем выбранный аккорд на грифе
+function sendChordToGuitar() {
+    if (!chords[chordSelect.value]) return;
+    guitarFrame.contentWindow.postMessage(
+        { type: "chord", name: `${chordSelect.value}-${selectedType}`, notes: selectedNotes() },
+        location.origin
+    );
+}
+
+window.addEventListener("message", (event) => {
+    if (event.source !== guitarFrame.contentWindow || event.origin !== location.origin) return;
+    if (event.data.type === "guitar-ready") sendChordToGuitar();
+    if (event.data.type === "guitar-height") guitarFrame.style.height = `${event.data.height + 30}px`;
+});
 
 async function fetchChords() {
     try {
@@ -83,6 +100,7 @@ function updateChordOutput() {
         .map((note) => `<span style="color:${noteColors[note]}">${note}</span>`)
         .join(", ");
     chordOutput.innerHTML = `${chordSelect.value}-${selectedType} <span style="color:#00B244">|</span> Notes: ${coloredNotes}`;
+    sendChordToGuitar();
 }
 
 // AudioContext создаётся один раз и только после клика пользователя
@@ -94,7 +112,7 @@ function getPlayer() {
 
 chordSelect.addEventListener("change", updateChordButtons);
 playNotesButton.addEventListener("click", () => getPlayer().playMelody(selectedNotes()));
-playChordButton.addEventListener("click", () => getPlayer().playChord(selectedNotes(), 1, 60));
+playChordButton.addEventListener("click", () => getPlayer().playChord(selectedNotes(), 0, 60));
 
 // Initial load
 fetchChords();

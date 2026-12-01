@@ -93,6 +93,11 @@ class NotesPlayer {
       release: 0.3, // Release time
     };
 
+    // Shared volume keeps the sum of all voices below clipping
+    const master = context.createGain();
+    master.gain.value = Math.min(1, 2 / notes.length);
+    master.connect(context.destination);
+
     // Create oscillator and gain for each note in the chord
     this.voice(notes).forEach((freq) => {
       if (freq === null) return;
@@ -110,7 +115,7 @@ class NotesPlayer {
         0
       );
       oscillator.connect(gainNode);
-      gainNode.connect(context.destination);
+      gainNode.connect(master);
 
       // Apply ADSR to the gain node for shaping the sound
       this.applyADSR(envelope, gainNode);
@@ -132,7 +137,7 @@ class NotesPlayer {
     this.voice(notes).forEach((freq, index) => {
       if (freq === null) return;
 
-      let octave = 1; // Default octave
+      let octave = 0; // Default octave (C4)
       let duration = 300; // ms for each note
       const start = context.currentTime + (index * duration) / 1000;
 
