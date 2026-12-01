@@ -25,6 +25,8 @@ const SHAPES_KEY = "dnbncShapes";
 
 let track = []; // [{root, type, midi?}] — midi хранит аппликатуру из распознавателя
 let history = []; // прежние состояния для Undo
+let openOptions = null; // {index, chord} — аккорд, для которого открыт подбор
+const typeInput = document.getElementById("type-input");
 let playback = null; // {timer, output, uiTimers, index, beat, nextTime}
 
 const currentKey = () => ({ tonic: keyTonic.value, mode: keyMode.value });
@@ -155,6 +157,54 @@ function renderCard(chord, index, analysis) {
     makeButton(order, "◀", move(index - 1), "Move left").disabled = index === 0;
     makeButton(order, "▶", move(index + 1), "Move right").disabled = index === track.length - 1;
     makeButton(order, "×", () => change(() => track.splice(index, 1)), `Remove ${chordName(chord)}`);
+    makeButton(item, "Fitting chords", () => {
+        openOptions = openOptions && openOptions.chord === chord ? null : { index, chord };
+        renderOptions();
+        document.getElementById("chord-options").scrollIntoView({ block: "nearest" });
+    });
+}
+
+// Панель подбора: чем заменить аккорд и что вставить после него
+function renderOptions() {
+    const panel = document.getElementById("chord-options");
+    panel.innerHTML = "";
+    // Аккорд изменили, удалили или переставили — панель закрывается
+    if (openOptions && track[openOptions.index] !== openOptions.chord) openOptions = null;
+    panel.hidden = !openOptions;
+    if (!openOptions) return;
+    const { index, chord } = openOptions;
+    const key = currentKey();
+    [["Replace", false], ["Insert after", true]].forEach(([title, insert]) => {
+        element("h4", `${title} #${index + 1} ${chordName(chord)}`, panel);
+        const found = chordOptions(track, index, key, insert);
+        [["In key", found.ok], ["Colour", found.color]].forEach(([group, list]) => {
+            if (!list.length) return;
+            const row = element("div", "", panel);
+            row.className = "row palette";
+            element("span", `${group}:`, row);
+            list.forEach(({ chord: option, label }) => {
+                const button = makeButton(row, chordName(option), () => {
+                    openOptions = null;
+                    change(() => track.splice(insert ? index + 1 : index, insert ? 0 : 1, { ...option }));
+                    preview(option);
+                }, label);
+                element("small", romanNumeral(option, key), button);
+            });
+        });
+    });
+}
+
+function renderPresets() {
+    const container = document.getElementById("presets");
+    container.innerHTML = "";
+    PRESETS.forEach(([name, steps]) => {
+        const list = presetChords(steps, currentKey());
+        const button = makeButton(container, name, () => {
+            change(() => track.push(...list));
+        }, `Add ${list.map(chordName).join(", ")}`);
+        const short = { "Major": "", "Minor": "m", "7th": "7", "Maj7": "maj7", "Min7": "m7" };
+        element("small", list.map(({ root, type }) => root + short[type]).join(" "), button);
+    });
 }
 
 function renderTips(analyses) {
@@ -200,12 +250,15 @@ function renderTrack() {
     trackList.innerHTML = "";
     track.forEach((chord, index) => renderCard(chord, index, analyses[index]));
     renderTips(analyses);
+    renderOptions();
+    renderPresets();
     renderPalette("key-chords", keyChords(key, sevenths.checked));
     renderPalette("next-chords", nextChords(track, key));
     renderPalette("color-chords", colorChords(key));
     trackPlayButton.disabled = trackClearButton.disabled = detectButton.disabled = track.length === 0;
     undoButton.disabled = history.length === 0;
     transposeButtons.forEach(([button]) => (button.disabled = false));
+    document.getElementById("type-button").disabled = false;
 }
 
 // Планируем удары чуть заранее по часам AudioContext, чтобы темп не плавал
@@ -305,6 +358,17 @@ Object.keys(MODES).forEach((mode) => keyMode.add(new Option(mode, mode)));
 });
 sevenths.addEventListener("change", renderTrack);
 midiButton.addEventListener("click", exportMidi);
+document.getElementById("type-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!Object.keys(chords).length) return;
+    const { chords: typed, unknown } = parseProgression(typeInput.value);
+    if (typed.length) change(() => track.push(...typed));
+    // Нераспознанное остаётся в поле, чтобы исправить
+    typeInput.value = unknown.join(" ");
+    document.getElementById("type-message").textContent = unknown.length
+        ? `Added ${typed.length}. Not recognised: ${unknown.join(", ")}`
+        : `Added ${typed.length}: ${typed.map(chordName).join(", ")}`;
+});
 volumeInput.addEventListener("input", () => {
     if (playback) playback.output.gain.value = Number(volumeInput.value);
     saveTrack();
@@ -344,6 +408,9 @@ document.getElementById("help-close").addEventListener("click", () => helpDialog
 
 document.addEventListener("chords-loaded", () => {
     loadTrack();
+    const names = document.getElementById("chord-names");
+    CHROMATIC.forEach((root) => ["", "m", "7", "maj7", "m7", "sus2", "sus4", "dim", "m7b5", "add9", "6", "5"]
+        .forEach((suffix) => names.appendChild(new Option(root + suffix))));
     try {
         shapesInput.value = localStorage.getItem(SHAPES_KEY) ?? shapesInput.value;
     } catch (error) {

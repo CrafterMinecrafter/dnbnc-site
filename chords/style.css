@@ -426,3 +426,28 @@
         width: auto;
         font-size: 14px;
     }
+
+
+    /* Ввод аккордов и подбор */
+    #track #type-input {
+        width: min(420px, 100%);
+        padding: 10px;
+        font-size: 16px;
+        background-color: #444;
+        color: #fff;
+        border: 1px solid #ccc;
+        border-radius: 5px;
+    }
+
+    #chord-options {
+        max-width: 800px;
+        margin: 10px auto;
+        padding: 8px 12px 14px;
+        background: #222;
+        border: 1px solid #8e44ad;
+        border-radius: 8px;
+    }
+
+    #chord-options .row {
+        margin-top: 8px;
+    }

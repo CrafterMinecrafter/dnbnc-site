@@ -40,6 +40,18 @@
             <button id="transpose-up-button" type="button" disabled>Transpose +1</button>
         </div>
 
+        <h3>Type your chords</h3>
+        <form id="type-form" class="row">
+            <input type="text" id="type-input" list="chord-names" autocomplete="off" spellcheck="false"
+                placeholder="Fmaj7 E7 Am7 C7" aria-label="Chord names">
+            <datalist id="chord-names"></datalist>
+            <button type="submit" id="type-button" disabled>Add</button>
+        </form>
+        <p id="type-message" class="hint" role="status">Examples: Am, F#m7b5, Bbmaj7, Gsus4, E5</p>
+
+        <h3>Japanese progressions (in the selected key)</h3>
+        <div id="presets" class="row palette"></div>
+
         <h3>Chords of the key</h3>
         <label><input type="checkbox" id="sevenths"> Seventh chords</label>
         <div id="key-chords" class="row palette"></div>
@@ -71,6 +83,7 @@
             <label>Volume <input type="range" id="volume" min="0" max="1" step="0.05" value="0.8"></label>
         </div>
         <ol id="track-list" class="row"></ol>
+        <div id="chord-options" hidden></div>
         <ul id="track-tips" aria-live="polite"></ul>
         <p class="hint">Hints follow classic harmony. They are advice, not rules: trust your ears.</p>
         <p class="hint">Add chords to build a progression. It plays in a loop. With an empty track, MIDI export saves the selected chord.</p>

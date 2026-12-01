@@ -196,3 +196,80 @@ function detectKey(track) {
     });
     return best.key;
 }
+
+// ---- Ввод аккордов текстом ----
+const TYPE_ALIASES = {
+    "": "Major", "maj": "Major", "m": "Minor", "min": "Minor", "-": "Minor",
+    "dim": "Diminished", "°": "Diminished", "aug": "Augmented", "+": "Augmented",
+    "sus2": "Sus2", "sus4": "Sus4", "sus": "Sus4", "7": "7th",
+    "maj7": "Maj7", "M7": "Maj7", "Δ": "Maj7", "Δ7": "Maj7", "m7": "Min7", "min7": "Min7", "-7": "Min7",
+    "dim7": "Dim7", "°7": "Dim7", "add9": "Add9", "6": "6th",
+    "m7b5": "m7b5", "m7♭5": "m7b5", "ø": "m7b5", "ø7": "m7b5", "5": "5",
+};
+
+// "Am", "Fmaj7", "Bbm7b5" -> {root, type} или null
+function parseChordName(text) {
+    const match = /^([A-Ga-g])([#♯b♭]?)(.*)$/.exec(text.trim());
+    if (!match) return null;
+    const [, letter, accidental, suffix] = match;
+    const type = TYPE_ALIASES[suffix] ?? TYPE_ALIASES[suffix.toLowerCase()];
+    if (!type) return null;
+    const shift = accidental ? (/[#♯]/.test(accidental) ? 1 : -1) : 0;
+    return { root: shiftNote(letter.toUpperCase(), shift), type };
+}
+
+// Разделители: пробелы, запятые, тире и черта такта
+function parseProgression(text) {
+    const chords = [];
+    const unknown = [];
+    text.split(/[\s,;|–—]+|\s-\s/).filter((token) => token && token !== "-").forEach((token) => {
+        const chord = parseChordName(token);
+        if (chord) chords.push(chord);
+        else unknown.push(token);
+    });
+    return { chords, unknown };
+}
+
+// ---- Популярные в японской музыке прогрессии: полутоны от тоники параллельного мажора ----
+const PRESETS = [
+    ["Royal road (王道進行)", [[5, "Maj7"], [7, "7th"], [4, "Min7"], [9, "Minor"]]],
+    ["Komuro (小室進行)", [[9, "Minor"], [5, "Major"], [7, "Major"], [0, "Major"]]],
+    ["Marunouchi (丸の内進行)", [[5, "Maj7"], [4, "7th"], [9, "Min7"], [7, "Min7"], [0, "7th"]]],
+    ["Canon (カノン進行)", [[0, "Major"], [7, "Major"], [9, "Minor"], [4, "Minor"], [5, "Major"], [0, "Major"], [5, "Major"], [7, "Major"]]],
+    ["Melancholy loop", [[5, "Maj7"], [4, "7th"], [9, "Min7"], [0, "7th"]]],
+    ["Minor subdominant", [[5, "Maj7"], [5, "Minor"], [4, "Min7"], [9, "Min7"]]],
+    ["Descending minor", [[9, "Minor"], [7, "Major"], [5, "Major"], [4, "7th"]]],
+];
+
+function presetChords(steps, key) {
+    const major = isMinorKey(key) ? shiftNote(key.tonic, 3) : key.tonic;
+    return steps.map(([offset, type]) => ({ root: shiftNote(major, offset), type }));
+}
+
+// ---- Что можно поставить на место аккорда index (или вставить после него) ----
+function chordOptions(track, index, key, insert = false, limit = 10) {
+    const current = track[index];
+    const position = insert ? index + 1 : index;
+    const next = track[(index + 1) % track.length];
+    const neighbours = insert ? [current, next] : [current];
+    const shared = (a, b) => chordPitches(a).filter((p) => chordPitches(b).includes(p)).length;
+    const usual = insert ? nextChords(track.slice(0, index + 1), key).map((chord) => chord.root) : [];
+    const found = { ok: [], color: [] };
+    CHROMATIC.forEach((root) => Object.keys(CHORD_INTERVALS).forEach((type) => {
+        const chord = { root, type };
+        if (!insert && root === current.root && type === current.type) return;
+        const trial = [...track];
+        trial.splice(position, insert ? 0 : 1, chord);
+        const { status, label } = analyzeChord(trial, position, key);
+        if (status === "out") return;
+        const score = neighbours.reduce((sum, other) => sum + shared(chord, other), 0) +
+            (usual.includes(root) ? 4 : 0) + (!insert && root === current.root ? 2 : 0) +
+            // Простые аккорды выше редких
+            (["Major", "Minor", "7th", "Maj7", "Min7"].includes(type) ? 2 : 0) - (type === "5" ? 2 : 0) +
+            // Среди внешних первыми идут те, что объяснены разрешением
+            (/Secondary|Tritone|Passing|Harmonic/.test(label) ? 1 : 0);
+        found[status].push({ chord, label, score });
+    }));
+    Object.values(found).forEach((list) => list.sort((a, b) => b.score - a.score).splice(limit));
+    return found;
+}
