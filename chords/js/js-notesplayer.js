@@ -27,11 +27,27 @@ class NotesPlayer {
 
   /**
    * @function
+   * Frequencies of a chord voiced upwards from its root (the first note),
+   * so notes lower than the root are moved one octave up.
+   */
+  voice(notes) {
+    const root = this.NOTES[notes[0]];
+    return notes.map((note) => {
+      const freq = this.NOTES[note];
+      if (!isFinite(freq)) {
+        console.error(`Invalid note: ${note}`);
+        return null;
+      }
+      return freq < root ? freq * 2 : freq;
+    });
+  }
+
+  /**
+   * @function
    * Apply ADSR envelope to a sound for a piano-like attack, decay, sustain, and release.
    */
-  applyADSR(envelope, gainNode) {
+  applyADSR(envelope, gainNode, now = this.context.currentTime) {
     const { attack, decay, sustain, release } = envelope;
-    const now = this.context.currentTime;
 
     // Attack: Increase volume from 0 to 1
     gainNode.gain.setValueAtTime(0, now);
@@ -78,12 +94,8 @@ class NotesPlayer {
     };
 
     // Create oscillator and gain for each note in the chord
-    notes.forEach((note) => {
-      let freq = this.NOTES[note];
-      if (!isFinite(freq)) {
-        console.error(`Invalid note: ${note}`);
-        return;
-      }
+    this.voice(notes).forEach((freq) => {
+      if (freq === null) return;
       let octaveFactor = Math.pow(2, octave);
 
       let oscillator = context.createOscillator();
@@ -111,21 +123,18 @@ class NotesPlayer {
 
   /**
    * @function
-   * Play a sequence of notes (a melody) with a 500ms delay between them.
+   * Play a sequence of notes (a melody) one after another, 300ms each.
    *
    * @param {Array<string>} notes - Array of notes to play.
    */
   playMelody(notes) {
     const context = this.context;
-    notes.forEach((note, index) => {
-      let freq = this.NOTES[note];
-      if (!isFinite(freq)) {
-        console.error(`Invalid note: ${note}`);
-        return;
-      }
+    this.voice(notes).forEach((freq, index) => {
+      if (freq === null) return;
 
       let octave = 1; // Default octave
-      let duration = 300; // 500ms for each note
+      let duration = 300; // ms for each note
+      const start = context.currentTime + (index * duration) / 1000;
 
       let oscillator = context.createOscillator();
       let gainNode = context.createGain();
@@ -143,14 +152,14 @@ class NotesPlayer {
       const envelope = {
         attack: 0.02,
         decay: 0.1,
-        sustain: 0.4,
-        release: 12,
+        sustain: 0.2,
+        release: 0.1,
       };
-      this.applyADSR(envelope, gainNode);
+      this.applyADSR(envelope, gainNode, start);
 
-      // Start and stop the oscillator with a 500ms delay
-      oscillator.start(context.currentTime + (index * duration) / 1000);
-      oscillator.stop(context.currentTime + ((index + 1) * duration) / 1000);
+      // Start and stop the oscillator
+      oscillator.start(start);
+      oscillator.stop(start + duration / 1000);
     });
   }
 }
@@ -159,5 +168,5 @@ class NotesPlayer {
  * Use Examples:
  * var player1 = new NotesPlayer();
  * player1.playChord(["A", "C#", "E"], 0, 60);  // Play a chord at 60 bpm
- * player1.playMelody(["A", "B", "C", "D", "E"]); // Play a melody with 500ms delay between notes
+ * player1.playMelody(["A", "B", "C", "D", "E"]); // Play a melody with 300ms per note
  */

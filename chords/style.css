@@ -9,7 +9,7 @@
         margin: 0;
         padding: 20px;
         text-align: center;
-        background: url('/Images/bg.jpg') no-repeat center center fixed;
+        background: url('../Images/bg.jpg') no-repeat center center fixed;
         background-size: cover;
     }
     
@@ -66,27 +66,30 @@
         background-color: #6f258f;
     }
     
-    .popup {
-        position: fixed;
-        background: #333;
-        color: white;
-        border: 1px solid #444;
-        padding: 10px;
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
-        display: none;
-        cursor: move;
-    }
-    
-    .popup h4 {
-        color: #fff;
-    }
-    
-    div {
+    .row {
         display: flex;
-        /* Устанавливаем кнопки в ряд */
-        justify-content: flex-start;
-        /* Выровнять кнопки по левому краю */
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
         gap: 10px;
+    }
+
+    iframe {
+        display: block;
+        width: 100%;
+        max-width: 1000px;
+        height: 540px;
+        margin: 0 auto 10px;
+        border: none;
+    }
+
+    button.active {
+        background-color: #00B244;
+    }
+
+    button:disabled {
+        opacity: 0.5;
+        cursor: default;
     }
     
     button {
@@ -121,46 +124,24 @@
             font-size: 24px;
             /* Уменьшаем размер заголовка */
         }
-        iframe {
-            width: 100%;
-            /* Занимает всю ширину экрана */
-            height: 500px;
-            /* Высота адаптируется */
-        }
         select,
         button {
             font-size: 14px;
             /* Уменьшаем текст в кнопках и списках */
             padding: 10px;
-            width: 100%;
-            /* Растягиваем элементы на всю ширину */
         }
         #chord-buttons {
-            flex-direction: column;
-            /* Кнопки становятся вертикальными */
             gap: 5px;
             /* Уменьшаем расстояние между кнопками */
         }
         .output {
-            font-size: 14px;
+            font-size: 18px;
             padding: 10px;
         }
         #backButton {
             font-size: 14px;
             /* Уменьшаем текст кнопки "Back" */
             padding: 8px 15px;
-        }
-        .popup {
-            width: 90%;
-            /* Уменьшаем ширину попапа */
-            left: 5%;
-            /* Центрируем */
-            font-size: 14px;
-        }
-        .output {
-            background-color: #333;
-            border: 1px solid #444;
-            font-size: 32px;
         }
     }
     /* Адаптация для ещё меньших устройств (до 480px) */
@@ -180,16 +161,6 @@
         #chord-buttons {
             gap: 3px;
         }
-        iframe {
-            max-width: 200%;
-            height: auto;
-            width: max-content;
-        }
-        .output {
-            background-color: #333;
-            border: 1px solid #444;
-            font-size: 32px;
-        }
     }
     
     #backButton {
@@ -204,7 +175,7 @@
         cursor: pointer;
         z-index: 1;
         border-radius: 5px;
-        width: none;
+        width: auto;
         text-align: left;
     }
     

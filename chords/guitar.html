@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 
 <head>
     <meta charset="UTF-8">
@@ -11,7 +11,8 @@
             background-color: #121212;
             color: #e0e0e0;
             text-align: center;
-            padding: 20px;
+            margin: 0;
+            padding: 10px;
         }
         
         h1 {
@@ -21,10 +22,14 @@
         }
         
         table {
-            width: 80%;
+            width: 100%;
             margin: 20px auto;
             border-spacing: 0;
             border-collapse: collapse;
+        }
+        
+        #guitarFretboardContainer {
+            overflow-x: auto;
         }
         
         th,
@@ -130,7 +135,14 @@
         function loadTuningFromCookies() {
             const cookie = document.cookie.split('; ').find(row => row.startsWith('guitarTuning='));
             if (cookie) {
-                currentTuning = JSON.parse(cookie.split('=')[1]);
+                try {
+                    const saved = JSON.parse(cookie.split('=')[1]);
+                    if (Array.isArray(saved) && saved.length === 6 && saved.every(note => chromaticScale.includes(note))) {
+                        currentTuning = saved;
+                    }
+                } catch (error) {
+                    console.error('Ignoring broken tuning cookie:', error);
+                }
             }
         }
 
@@ -143,7 +155,7 @@
             // Заголовок таблицы
             const headerRow = document.createElement('tr');
             const th = document.createElement('th');
-            th.textContent = 'Струна';
+            th.textContent = 'String';
             headerRow.appendChild(th);
 
             for (let fret = 1; fret <= fretCount; fret++) {
@@ -223,7 +235,9 @@
 
         // Функция для обновления количества ладов
         function updateFretboard() {
-            fretCount = document.getElementById("fretCount").value;
+            const input = document.getElementById("fretCount");
+            fretCount = Math.min(24, Math.max(1, parseInt(input.value, 10) || 14));
+            input.value = fretCount;
             createGuitarFretboard(); // Перерисовываем гриф с новым количеством ладов
         }
 

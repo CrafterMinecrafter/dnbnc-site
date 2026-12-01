@@ -151,8 +151,9 @@ h1 {
         /* Высота подстраивается автоматически */
     }
     #aplayer {
-        margin-left: -20px;
-        width: 90%;
+        box-sizing: border-box;
+        padding: 15px;
+        width: 100%;
         /* Занимает всю ширину экрана */
         height: auto;
         /* Высота подстраивается автоматически */

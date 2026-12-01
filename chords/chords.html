@@ -4,44 +4,33 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Chord Reader</title>
+    <title>DNBNC — Chord Checker</title>
+    <meta name="description" content="Guitar chord reference: notes of any chord, playback and an interactive guitar neck">
+    <link rel="icon" href="../Images/favicon.ico" type="image/x-icon">
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
-    <button id="backButton" href="javascript:void(0);" onclick="window.location.href='/index.html'">Back</button>
+    <button id="backButton" type="button" onclick="window.location.href='../index.html'">Back</button>
 
-    <h1>Chord Reader</h1>
-    <guitar>
-        <iframe src="./guitar.html" height="400" width="700" title="Guitar Grif"></iframe>
-    </guitar>
-    <div>
+    <h1>Chord Checker</h1>
+    <iframe src="./guitar.html" title="Guitar neck"></iframe>
+    <div class="row">
         <label for="chord-select">Choose a chord:</label>
         <select id="chord-select"></select>
     </div>
 
-    <div id="chord-buttons"></div>
     <!-- Кнопки для типов аккордов -->
-    <div id="chord-output" class="output">Select a chord to see its notes</div>
+    <div id="chord-buttons" class="row"></div>
+    <div id="chord-output" class="output">Loading chords...</div>
 
-    <!-- Popup для отображения нот -->
-    <div id="popup" class="popup">
-        <h4>Chord Notes</h4>
-        <div id="popup-notes"></div>
-    </div>
-    <div>
-        <button id="play-chord-button" onclick="playSelectedChord(1)">Play Notes</button>
-        <button id="play-chord-button" onclick="playSelectedChord(2)">Play Chord</button>
+    <div class="row">
+        <button id="play-notes-button" type="button" disabled>Play Notes</button>
+        <button id="play-chord-button" type="button" disabled>Play Chord</button>
     </div>
 
-</body>
-<myscripts>
-
-    <script src="./script.js"></script>
     <script src="./js/js-notesplayer.js"></script>
-    <style>
-
-    </style>
-</myscripts>
+    <script src="./script.js"></script>
+</body>
 
 </html>
