@@ -205,7 +205,7 @@
         border-top: 1px solid #444;
     }
 
-    #track input {
+    #track input[type="number"] {
         width: 80px;
         padding: 8px;
         font-size: 16px;
@@ -215,27 +215,104 @@
         border-radius: 5px;
     }
 
-    #track-list {
+    #track-list,
+    #track-tips {
         list-style: none;
         padding: 0;
     }
 
+    #track-list {
+        align-items: stretch;
+    }
+
     #track-list li {
         display: flex;
-        border: 2px solid #5e2b8c;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        width: 190px;
+        padding: 8px;
+        background: #262626;
+        border: 2px solid #00B244;
         border-radius: 8px;
-        overflow: hidden;
+    }
+
+    #track-list li.color {
+        border-color: #FFD43B;
+    }
+
+    #track-list li.out {
+        border-color: #FF4D4D;
     }
 
     #track-list li.playing {
-        border-color: #fff;
-        box-shadow: 0 0 10px #fff;
+        box-shadow: 0 0 14px 4px #fff;
     }
 
-    #track-list button {
-        border-radius: 0;
+    #track-list .numeral {
+        font-size: 26px;
+        font-weight: bold;
+    }
+
+    #track-list .status {
+        font-size: 12px;
+        color: #bbb;
+    }
+
+    #track-list .controls {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+    }
+
+    #track-list select {
+        margin: 0;
+        padding: 4px;
+        font-size: 14px;
+    }
+
+    #track button {
         width: auto;
+    }
+
+    #track-list button,
+    .palette button {
+        padding: 6px 10px;
+        font-size: 14px;
         transform: none;
+    }
+
+    .palette button small {
+        display: block;
+        color: #ddd;
+    }
+
+    #track-tips li {
+        max-width: 700px;
+        margin: 8px auto;
+        padding: 8px 12px;
+        text-align: left;
+        font-size: 15px;
+        background: #262626;
+        border-left: 4px solid #8e44ad;
+    }
+
+    #track-tips li.ok {
+        border-left-color: #00B244;
+    }
+
+    #track-tips li.color {
+        border-left-color: #FFD43B;
+    }
+
+    #track-tips li.out {
+        border-left-color: #FF4D4D;
+    }
+
+    #track-tips button {
+        margin: 6px 6px 0 0;
+        padding: 5px 10px;
+        font-size: 14px;
     }
 
     .hint {
