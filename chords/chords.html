@@ -40,14 +40,18 @@
             <button id="transpose-up-button" type="button" disabled>Transpose +1</button>
         </div>
 
-        <h3>Type your chords</h3>
+        <div class="row">
+            <label><input type="checkbox" id="follow-key"> Chords follow the key (degrees stay)</label>
+        </div>
+
+        <h3>Type chords or degrees</h3>
         <form id="type-form" class="row">
             <input type="text" id="type-input" list="chord-names" autocomplete="off" spellcheck="false"
-                placeholder="Fmaj7 E7 Am7 C7" aria-label="Chord names">
+                placeholder="IVmaj7 V7 iii7 vi  /  Fmaj7 E7 Am7" aria-label="Chord names or degrees">
             <datalist id="chord-names"></datalist>
             <button type="submit" id="type-button" disabled>Add</button>
         </form>
-        <p id="type-message" class="hint" role="status">Examples: Am, F#m7b5, Bbmaj7, Gsus4, E5</p>
+        <p id="type-message" class="hint" role="status">Chords: Am, F#m7b5, Bbmaj7. Degrees: I, vi, V7, bVII, vii°, V/vi (capital = major, small = minor)</p>
 
         <h3>Japanese progressions (in the selected key)</h3>
         <div id="presets" class="row palette"></div>

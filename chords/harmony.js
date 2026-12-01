@@ -43,6 +43,10 @@ function romanNumeral(chord, key) {
     const steps = fromTonic(chord.root, key);
     const degree = MODES[key.mode].indexOf(steps);
     let numeral = degree >= 0 ? ROMAN[degree] : CHROMATIC_ROMAN[steps];
+    // ♮: мажорная ступень, которой нет в этом ладу (например, ♮III в миноре)
+    if (degree < 0 && ROMAN.includes(numeral)) {
+        numeral = `♮${numeral}`;
+    }
     if (LOWERCASE.includes(chord.type)) {
         numeral = numeral.toLowerCase();
     }
@@ -220,12 +224,68 @@ function parseChordName(text) {
     return { root: shiftNote(letter.toUpperCase(), shift), type };
 }
 
+// Суффиксы после римской цифры; пустой и "7" зависят от регистра цифры
+const ROMAN_SUFFIXES = {
+    "°": "Diminished", "o": "Diminished", "dim": "Diminished", "+": "Augmented", "aug": "Augmented",
+    "sus2": "Sus2", "sus4": "Sus4", "sus": "Sus4", "maj7": "Maj7", "M7": "Maj7", "Δ": "Maj7", "Δ7": "Maj7",
+    "°7": "Dim7", "o7": "Dim7", "dim7": "Dim7", "ø": "m7b5", "ø7": "m7b5", "m7b5": "m7b5", "m7♭5": "m7b5",
+    "add9": "Add9", "6": "6th", "5": "5",
+};
+
+// "VII", "ii7", "bVII", "♯iv°", "V/vi" -> {root, type} в тональности key, иначе null
+function parseRoman(text, key) {
+    const [head, ...rest] = text.trim().split("/");
+    if (rest.length) {
+        // Побочная ступень: V/vi — доминанта к аккорду шестой ступени
+        const target = parseRoman(rest.join("/"), key);
+        return target && parseRoman(head, { tonic: target.root, mode: "Major" });
+    }
+    const match = /^([b♭#♯♮]?)(VII|VI|V|IV|III|II|I|vii|vi|v|iv|iii|ii|i)(.*)$/.exec(head);
+    if (!match) return null;
+    const [, accidental, numeral, suffix] = match;
+    const lower = numeral === numeral.toLowerCase();
+    let type;
+    if (suffix === "") type = lower ? "Minor" : "Major";
+    else if (suffix === "7") type = lower ? "Min7" : "7th";
+    else type = ROMAN_SUFFIXES[suffix];
+    if (!type) return null;
+    const degree = ROMAN.indexOf(numeral.toUpperCase());
+    // Без знака — ступень выбранного лада, со знаком — относительно мажора
+    const steps = accidental
+        ? MODES["Major"][degree] + ({ "#": 1, "♯": 1, "♮": 0 }[accidental] ?? -1)
+        : MODES[key.mode][degree];
+    return { root: shiftNote(key.tonic, steps), type };
+}
+
+// Название аккорда или ступень
+const parseChordInput = (text, key) => parseRoman(text.trim(), key) || parseChordName(text);
+
+// Тот же аккорд в другой тональности: ступень сохраняется
+function moveToKey(chord, from, to) {
+    const shift = (pitch(to.tonic) - pitch(from.tonic) + 12) % 12;
+    const degree = MODES[from.mode].indexOf(fromTonic(chord.root, from));
+    let result = { root: shiftNote(chord.root, shift), type: chord.type };
+    if (degree >= 0) {
+        // Диатонический аккорд меняет и качество вслед за ладом
+        const seventh = CHORD_INTERVALS[chord.type].length > 3;
+        const diatonic = diatonicChord(from, degree, seventh).type === chord.type;
+        result = diatonic
+            ? diatonicChord(to, degree, seventh)
+            : { root: shiftNote(to.tonic, MODES[to.mode][degree]), type: chord.type };
+    }
+    // Аппликатура сохраняется, только если аккорд просто сдвинулся
+    if (chord.midi && result.type === chord.type && result.root === shiftNote(chord.root, shift)) {
+        result.midi = chord.midi.map((note) => note + shift);
+    }
+    return result;
+}
+
 // Разделители: пробелы, запятые, тире и черта такта
-function parseProgression(text) {
+function parseProgression(text, key) {
     const chords = [];
     const unknown = [];
     text.split(/[\s,;|–—]+|\s-\s/).filter((token) => token && token !== "-").forEach((token) => {
-        const chord = parseChordName(token);
+        const chord = key ? parseChordInput(token, key) : parseChordName(token);
         if (chord) chords.push(chord);
         else unknown.push(token);
     });

@@ -451,3 +451,25 @@
     #chord-options .row {
         margin-top: 8px;
     }
+
+
+    #track-list input.numeral {
+        width: 100%;
+        box-sizing: border-box;
+        text-align: center;
+        font-weight: bold;
+        font-size: 26px;
+        color: #fff;
+        background: transparent;
+        border: none;
+        border-bottom: 1px dashed #777;
+        border-radius: 0;
+    }
+
+    #track-list input.numeral:focus {
+        background: #111;
+    }
+
+    #track-list input.numeral.invalid {
+        border-bottom: 2px solid #FF4D4D;
+    }

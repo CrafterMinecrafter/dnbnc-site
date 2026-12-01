@@ -28,6 +28,8 @@ let history = []; // прежние состояния для Undo
 let openOptions = null; // {index, chord} — аккорд, для которого открыт подбор
 const typeInput = document.getElementById("type-input");
 let playback = null; // {timer, output, uiTimers, index, beat, nextTime}
+const followKey = document.getElementById("follow-key");
+let shownKey = null; // тональность, в которой сейчас нарисована дорожка
 
 const currentKey = () => ({ tonic: keyTonic.value, mode: keyMode.value });
 const clampBpm = (value) => Math.min(240, Math.max(40, parseInt(value, 10) || 120));
@@ -40,7 +42,7 @@ function selectChord(root, type) {
 
 function saveTrack() {
     try {
-        localStorage.setItem(TRACK_KEY, JSON.stringify({ track, bpm: bpmInput.value, beats: beatsSelect.value, key: currentKey(), volume: volumeInput.value }));
+        localStorage.setItem(TRACK_KEY, JSON.stringify({ track, bpm: bpmInput.value, beats: beatsSelect.value, key: currentKey(), volume: volumeInput.value, follow: followKey.checked }));
     } catch (error) {
         console.error("Could not save the track:", error);
     }
@@ -60,6 +62,7 @@ function loadTrack() {
                 item.midi.every((n) => Number.isInteger(n) && n >= 0 && n <= 127);
             if (!valid) delete item.midi;
         });
+        followKey.checked = saved.follow === true;
         if (saved.volume >= 0 && saved.volume <= 1) volumeInput.value = saved.volume;
         bpmInput.value = clampBpm(saved.bpm);
         if ([...beatsSelect.options].some((option) => option.value === saved.beats)) {
@@ -125,8 +128,22 @@ function transposeChord(index, steps) {
 function renderCard(chord, index, analysis) {
     const item = element("li", "", trackList);
     item.className = analysis.status;
-    const numeral = element("span", romanNumeral(chord, currentKey()), item);
+    // Ступень можно переписать: принимается и ступень, и название аккорда
+    const numeral = element("input", "", item);
     numeral.className = "numeral";
+    numeral.value = romanNumeral(chord, currentKey());
+    numeral.spellcheck = false;
+    numeral.setAttribute("aria-label", t("Degree or chord name of #{0}", index + 1));
+    numeral.title = t("Type a degree or a chord name and press Enter");
+    numeral.addEventListener("change", () => {
+        const typed = parseChordInput(numeral.value, currentKey());
+        if (!typed) {
+            numeral.classList.add("invalid");
+            return;
+        }
+        change(() => (track[index] = typed));
+        preview(typed);
+    });
     makeButton(item, chordName(chord), () => preview(chord), t("Play {0}", chordName(chord)));
     const notes = chords[chord.root][chord.type];
     const degrees = chordDegrees(notes, chord.type);
@@ -246,6 +263,7 @@ function renderPalette(id, list) {
 
 function renderTrack() {
     const key = currentKey();
+    shownKey = key;
     const analyses = track.map((_, index) => analyzeChord(track, index, key));
     trackList.innerHTML = "";
     track.forEach((chord, index) => renderCard(chord, index, analyses[index]));
@@ -347,21 +365,21 @@ transposeButtons.forEach(([button, steps]) => button.addEventListener("click", (
 })));
 CHROMATIC.forEach((note) => keyTonic.add(new Option(note, note)));
 Object.keys(MODES).forEach((mode) => keyMode.add(new Option(t(mode), mode)));
-[keyTonic, keyMode].forEach((select) => {
-    let previous;
-    select.addEventListener("focus", () => (previous = currentKey()));
-    select.addEventListener("change", () => {
-        history.push(JSON.stringify({ track, key: previous || currentKey() }));
-        previous = currentKey();
-        refresh();
-    });
-});
+[keyTonic, keyMode].forEach((select) => select.addEventListener("change", () => {
+    const from = shownKey || currentKey();
+    history.push(JSON.stringify({ track, key: from }));
+    if (followKey.checked) {
+        track = track.map((chord) => moveToKey(chord, from, currentKey()));
+    }
+    refresh();
+}));
+followKey.addEventListener("change", saveTrack);
 sevenths.addEventListener("change", renderTrack);
 midiButton.addEventListener("click", exportMidi);
 document.getElementById("type-form").addEventListener("submit", (event) => {
     event.preventDefault();
     if (!Object.keys(chords).length) return;
-    const { chords: typed, unknown } = parseProgression(typeInput.value);
+    const { chords: typed, unknown } = parseProgression(typeInput.value, currentKey());
     if (typed.length) change(() => track.push(...typed));
     // Нераспознанное остаётся в поле, чтобы исправить
     typeInput.value = unknown.join(" ");
