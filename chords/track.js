@@ -244,6 +244,8 @@ function renderTrack() {
     track.forEach((chord, index) => renderCard(chord, index, analyses[index]));
     renderTips(analyses);
     renderOptions();
+    // guitarize.js подключается после этого файла
+    if (typeof renderGuitarChords === "function") renderGuitarChords();
     trackPlayButton.disabled = trackClearButton.disabled = detectButton.disabled = track.length === 0;
     undoButton.disabled = history.length === 0;
     transposeButtons.forEach(([button]) => (button.disabled = false));

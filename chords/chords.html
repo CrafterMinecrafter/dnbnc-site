@@ -7,7 +7,7 @@
     <title>DNBNC — Chord Checker</title>
     <meta name="description" content="Guitar chord reference: notes of any chord, playback and an interactive guitar neck">
     <link rel="icon" href="../Images/favicon.ico" type="image/x-icon">
-    <link rel="stylesheet" href="style.css?v=9">
+    <link rel="stylesheet" href="style.css?v=10">
 </head>
 
 <body>
@@ -64,6 +64,7 @@
             <button id="track-play-button" type="button" disabled>Play Track</button>
             <button id="undo-button" type="button" disabled>Undo</button>
             <button id="track-clear-button" type="button" disabled>Clear</button>
+            <button id="guitar-button" type="button" aria-expanded="false" aria-controls="guitar-chords" disabled>Guitar chords</button>
             <button id="midi-button" type="button" disabled>Export MIDI</button>
         </div>
         <div class="row">
@@ -81,6 +82,7 @@
             <label>Volume <input type="range" id="volume" min="0" max="1" step="0.05" value="0.8"></label>
         </div>
         <ol id="track-list" class="row"></ol>
+        <div id="guitar-chords" hidden></div>
         <div id="chord-options" hidden></div>
         <ul id="track-tips" aria-live="polite"></ul>
         <p class="hint">Hints follow classic harmony. They are advice, not rules: trust your ears.</p>
@@ -105,15 +107,17 @@ x02210
         <div id="help-body"></div>
     </dialog>
 
-    <script src="../scripts/i18n.js?v=9"></script>
-    <script src="./js/js-notesplayer.js?v=9"></script>
-    <script src="./theory.js?v=9"></script>
-    <script src="./harmony.js?v=9"></script>
-    <script src="./shapes.js?v=9"></script>
-    <script src="./script.js?v=9"></script>
-    <script src="./complete.js?v=9"></script>
-    <script src="./midi.js?v=9"></script>
-    <script src="./track.js?v=9"></script>
+    <script src="../scripts/i18n.js?v=10"></script>
+    <script src="./js/js-notesplayer.js?v=10"></script>
+    <script src="./theory.js?v=10"></script>
+    <script src="./harmony.js?v=10"></script>
+    <script src="./shapes.js?v=10"></script>
+    <script src="./script.js?v=10"></script>
+    <script src="./voicings.js?v=10"></script>
+    <script src="./complete.js?v=10"></script>
+    <script src="./midi.js?v=10"></script>
+    <script src="./track.js?v=10"></script>
+    <script src="./guitarize.js?v=10"></script>
 </body>
 
 </html>

@@ -36,6 +36,16 @@ const I18N_RU = {
     "Suggestions appear as you type: ↑ ↓ to choose, Tab or Enter to insert, Ctrl+Space to open.":
         "Подсказки появляются при вводе: ↑ ↓ — выбор, Tab или Enter — вставить, Ctrl+Пробел — открыть.",
     "Progression": "Прогрессия",
+    "Guitar chords": "Гитарные аккорды",
+    "Add chords to the progression first.": "Сначала добавьте аккорды в прогрессию.",
+    "Tuning: {0}. Choose a variant with the arrows: it is used for playback and MIDI.":
+        "Строй: {0}. Выбирайте вариант стрелками: он используется при проигрывании и в MIDI.",
+    "No playable shape in this tuning.": "В этом строе нет удобной аппликатуры.",
+    "Previous variant": "Предыдущий вариант",
+    "Next variant": "Следующий вариант",
+    "Your own shape is used for playback.": "Играет ваша аппликатура.",
+    "Not applied yet.": "Пока не применена.",
+    "Use this shape": "Использовать",
     "Chords follow the key (degrees stay)": "Аккорды следуют за тональностью (ступени сохраняются)",
     "Degree or chord name of #{0}": "Ступень или аккорд №{0}",
     "Type a degree or a chord name and press Enter": "Впишите ступень или аккорд и нажмите Enter",
