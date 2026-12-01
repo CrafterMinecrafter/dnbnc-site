@@ -182,3 +182,119 @@
     #backButton:hover {
         background-color: rgba(255, 255, 255, 0.3);
     }
+
+    .chord-note {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        vertical-align: top;
+        margin: 0 8px;
+        line-height: 1.2;
+    }
+
+    .chord-note small {
+        font-size: 15px;
+        color: #bbb;
+    }
+
+    /* Дорожка аккордов */
+    #track {
+        max-width: 1000px;
+        margin: 30px auto 0;
+        padding: 10px;
+        border-top: 1px solid #444;
+    }
+
+    #track input {
+        width: 80px;
+        padding: 8px;
+        font-size: 16px;
+        background-color: #444;
+        color: #fff;
+        border: 1px solid #ccc;
+        border-radius: 5px;
+    }
+
+    #track-list {
+        list-style: none;
+        padding: 0;
+    }
+
+    #track-list li {
+        display: flex;
+        border: 2px solid #5e2b8c;
+        border-radius: 8px;
+        overflow: hidden;
+    }
+
+    #track-list li.playing {
+        border-color: #fff;
+        box-shadow: 0 0 10px #fff;
+    }
+
+    #track-list button {
+        border-radius: 0;
+        width: auto;
+        transform: none;
+    }
+
+    .hint {
+        color: #aaa;
+        font-size: 14px;
+    }
+
+    /* Окно с объяснением ступеней */
+    #help-dialog {
+        width: min(760px, 94vw);
+        max-height: 90vh;
+        padding: 16px;
+        background: #1b1b1b;
+        color: #fff;
+        border: 1px solid #8e44ad;
+        border-radius: 10px;
+    }
+
+    #help-dialog::backdrop {
+        background: rgba(0, 0, 0, 0.75);
+    }
+
+    #help-close {
+        float: right;
+    }
+
+    #help-dialog h2 {
+        clear: both;
+        font-size: 22px;
+    }
+
+    #help-dialog h3 {
+        margin: 24px 0 6px;
+        font-size: 18px;
+    }
+
+    #help-dialog svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        margin: 0 auto;
+    }
+
+    #help-dialog .table-scroll {
+        overflow-x: auto;
+    }
+
+    #help-dialog table {
+        margin: 0 auto;
+        border-collapse: collapse;
+        font-size: 15px;
+    }
+
+    #help-dialog td,
+    #help-dialog th {
+        padding: 4px 10px;
+        border: 1px solid #444;
+    }
+
+    #help-dialog tr.current {
+        background: #00692a;
+    }

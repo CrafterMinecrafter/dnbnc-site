@@ -27,11 +27,12 @@ let player = null;
 
 const guitarFrame = document.getElementById("guitar-frame");
 
-// Показываем выбранный аккорд на грифе
-function sendChordToGuitar() {
-    if (!chords[chordSelect.value]) return;
+// Показываем аккорд на грифе (по умолчанию выбранный)
+function sendChordToGuitar(root = chordSelect.value, type = selectedType) {
+    if (!chords[root]) return;
+    const notes = chords[root][type];
     guitarFrame.contentWindow.postMessage(
-        { type: "chord", name: `${chordSelect.value}-${selectedType}`, notes: selectedNotes() },
+        { type: "chord", name: `${root}-${type}`, notes, degrees: chordDegrees(notes, type) },
         location.origin
     );
 }
@@ -53,6 +54,7 @@ async function fetchChords() {
         updateChordButtons();
         playNotesButton.disabled = false;
         playChordButton.disabled = false;
+        document.dispatchEvent(new Event("chords-loaded"));
     } catch (error) {
         console.error("Error loading chords:", error);
         chordOutput.textContent = "Could not load chords. Please reload the page.";
@@ -101,12 +103,13 @@ function updateChordOutput() {
     // Октавы совпадают с тем, что играет плеер: от тоники в 3-й октаве вверх
     const notes = selectedNotes();
     const rootIndex = noteOrder.indexOf(notes[0]);
+    const degrees = chordDegrees(notes, selectedType);
     const coloredNotes = notes
-        .map((note) => {
+        .map((note, i) => {
             const octave = noteOrder.indexOf(note) < rootIndex ? 4 : 3;
-            return `<span style="color:${noteColors[note]}">${note}${octave}</span>`;
+            return `<span class="chord-note" style="color:${noteColors[note]}">${note}${octave}<small>${degrees[i]}</small></span>`;
         })
-        .join(", ");
+        .join(" ");
     chordOutput.innerHTML = `${chordSelect.value}-${selectedType} <span style="color:#00B244">|</span> Notes: ${coloredNotes}`;
     sendChordToGuitar();
 }

@@ -73,30 +73,39 @@ class NotesPlayer {
    * @param {Array<string>} notes - Array of musical notes (eg. ["A", "C#", "E"]).
    * @param {integer} octave - Octave shift (eg. -2, -1, 0, 1, 2).
    * @param {integer} bpm - Beats per minute (eg. 60).
-   * @param {float} durationSecondsPerBeat - Duration per beat (optional, default is 1/(bpm/60)).
+   * @param {float} duration - Length of the sound in seconds (optional, default 0.45).
+   * @param {float} start - AudioContext time to start at (optional, default now).
+   * @param {AudioNode} destination - Output node (optional, default speakers).
    */
-  playChord(notes, octave, bpm = 60, durationSecondsPerBeat = 1 / (bpm / 60)) {
+  playChord(
+    notes,
+    octave,
+    bpm = 60,
+    duration = 0.45,
+    start = this.context.currentTime,
+    destination = this.context.destination
+  ) {
     let context = this.context;
 
     // Log chord information
     console.log(
       `Playing chord: ${notes.join(
         ", "
-      )} at octave ${octave} for ${durationSecondsPerBeat} seconds at ${bpm} bpm`
+      )} at octave ${octave} for ${duration} seconds at ${bpm} bpm`
     );
 
     // Define ADSR envelope parameters (in seconds)
     const envelope = {
-      attack: 0.02, // Fast attack
-      decay: 0.1, // Short decay
-      sustain: 0.4, // Sustain level reduced for smoother sound
-      release: 0.3, // Release time
+      attack: 0.01, // Fast attack
+      decay: duration * 0.2, // Short decay
+      sustain: 0.2, // Sustain level (also used as its time)
+      release: Math.max(0.02, duration * 0.8 - 0.21), // Fade out until the end
     };
 
     // Shared volume keeps the sum of all voices below clipping
     const master = context.createGain();
     master.gain.value = Math.min(1, 2 / notes.length);
-    master.connect(context.destination);
+    master.connect(destination);
 
     // Create oscillator and gain for each note in the chord
     this.voice(notes).forEach((freq) => {
@@ -109,26 +118,22 @@ class NotesPlayer {
       // Choose a smoother waveform (blend of sine and sawtooth)
       oscillator.type = "triangle"; // Triangle wave is smoother and more rounded than sawtooth
 
-      oscillator.frequency.setTargetAtTime(
-        freq * octaveFactor,
-        context.currentTime,
-        0
-      );
+      oscillator.frequency.value = freq * octaveFactor;
       oscillator.connect(gainNode);
       gainNode.connect(master);
 
       // Apply ADSR to the gain node for shaping the sound
-      this.applyADSR(envelope, gainNode);
+      this.applyADSR(envelope, gainNode, start);
 
       // Start and stop the oscillator
-      oscillator.start();
-      oscillator.stop(context.currentTime + durationSecondsPerBeat);
+      oscillator.start(start);
+      oscillator.stop(start + duration);
     });
   }
 
   /**
    * @function
-   * Play a sequence of notes (a melody) one after another, 300ms each.
+   * Play a sequence of notes (a melody) one after another, 180ms each.
    *
    * @param {Array<string>} notes - Array of notes to play.
    * @param {integer} octave - Shift from the 4th octave (default -1, i.e. C3).
@@ -138,7 +143,7 @@ class NotesPlayer {
     this.voice(notes).forEach((freq, index) => {
       if (freq === null) return;
 
-      let duration = 300; // ms for each note
+      let duration = 180; // ms for each note
       const start = context.currentTime + (index * duration) / 1000;
 
       let oscillator = context.createOscillator();
@@ -155,10 +160,10 @@ class NotesPlayer {
 
       // Apply ADSR to each note
       const envelope = {
-        attack: 0.02,
-        decay: 0.1,
-        sustain: 0.2,
-        release: 0.1,
+        attack: 0.01,
+        decay: 0.05,
+        sustain: 0.08, // also used as its time
+        release: 0.04,
       };
       this.applyADSR(envelope, gainNode, start);
 
@@ -173,5 +178,5 @@ class NotesPlayer {
  * Use Examples:
  * var player1 = new NotesPlayer();
  * player1.playChord(["A", "C#", "E"], 0, 60);  // Play a chord at 60 bpm
- * player1.playMelody(["A", "B", "C", "D", "E"]); // Play a melody with 300ms per note
+ * player1.playMelody(["A", "B", "C", "D", "E"]); // Play a melody with 180ms per note
  */

@@ -145,6 +145,23 @@
             box-shadow: 0 0 8px 2px #fff;
         }
 
+        /* Chord degree badge */
+
+        .note[data-degree]::after {
+            content: attr(data-degree);
+            position: absolute;
+            right: -9px;
+            bottom: -6px;
+            min-width: 16px;
+            padding: 0 3px;
+            border-radius: 8px;
+            border: 1px solid #fff;
+            background-color: #000;
+            color: #fff;
+            font-size: 10px;
+            line-height: 14px;
+        }
+
         .note.ringing {
             transform: scale(1.25);
         }
@@ -353,6 +370,12 @@
                 const name = noteName(Number(button.dataset.midi));
                 button.classList.toggle("dim", Boolean(active) && !chord.notes.includes(name));
                 button.classList.toggle("root", Boolean(active) && name === chord.notes[0]);
+                const index = active ? chord.notes.indexOf(name) : -1;
+                if (index >= 0 && chord.degrees) {
+                    button.dataset.degree = chord.degrees[index];
+                } else {
+                    delete button.dataset.degree;
+                }
             });
             if (chord) {
                 chordName.textContent = `${chord.name}: ${chord.notes.join(", ")} — click any note to hear it`;
@@ -368,7 +391,7 @@
 
         window.addEventListener("message", (event) => {
             if (event.origin !== location.origin || !event.data || event.data.type !== "chord") return;
-            chord = { name: event.data.name, notes: event.data.notes };
+            chord = { name: event.data.name, notes: event.data.notes, degrees: event.data.degrees };
             highlight();
             reportHeight();
         });
