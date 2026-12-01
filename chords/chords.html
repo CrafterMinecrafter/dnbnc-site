@@ -7,7 +7,7 @@
     <title>DNBNC — Chord Checker</title>
     <meta name="description" content="Guitar chord reference: notes of any chord, playback and an interactive guitar neck">
     <link rel="icon" href="../Images/favicon.ico" type="image/x-icon">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=9">
 </head>
 
 <body>
@@ -46,23 +46,17 @@
 
         <h3>Type chords or degrees</h3>
         <form id="type-form" class="row">
-            <input type="text" id="type-input" list="chord-names" autocomplete="off" spellcheck="false"
-                placeholder="IVmaj7 V7 iii7 vi  /  Fmaj7 E7 Am7" aria-label="Chord names or degrees">
-            <datalist id="chord-names"></datalist>
+            <div class="editor">
+                <div id="type-highlight" aria-hidden="true"></div>
+                <input type="text" id="type-input" autocomplete="off" autocapitalize="off" spellcheck="false"
+                    role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="completion-list"
+                    placeholder="IVmaj7 V7 iii7 vi  /  Fmaj7 E7 Am7" aria-label="Chord names or degrees">
+                <ul id="completion-list" role="listbox" hidden></ul>
+            </div>
             <button type="submit" id="type-button" disabled>Add</button>
         </form>
         <p id="type-message" class="hint" role="status">Chords: Am, F#m7b5, Bbmaj7. Degrees: I, vi, V7, bVII, vii°, V/vi (capital = major, small = minor)</p>
-
-        <h3>Japanese progressions (in the selected key)</h3>
-        <div id="presets" class="row palette"></div>
-
-        <h3>Chords of the key</h3>
-        <label><input type="checkbox" id="sevenths"> Seventh chords</label>
-        <div id="key-chords" class="row palette"></div>
-        <h3>Good next chord</h3>
-        <div id="next-chords" class="row palette"></div>
-        <h3>Colour chords (outside the key)</h3>
-        <div id="color-chords" class="row palette"></div>
+        <p class="hint">Suggestions appear as you type: ↑ ↓ to choose, Tab or Enter to insert, Ctrl+Space to open.</p>
 
         <h3>Your progression</h3>
         <div class="row">
@@ -111,14 +105,15 @@ x02210
         <div id="help-body"></div>
     </dialog>
 
-    <script src="../scripts/i18n.js"></script>
-    <script src="./js/js-notesplayer.js"></script>
-    <script src="./theory.js"></script>
-    <script src="./harmony.js"></script>
-    <script src="./shapes.js"></script>
-    <script src="./script.js"></script>
-    <script src="./midi.js"></script>
-    <script src="./track.js"></script>
+    <script src="../scripts/i18n.js?v=9"></script>
+    <script src="./js/js-notesplayer.js?v=9"></script>
+    <script src="./theory.js?v=9"></script>
+    <script src="./harmony.js?v=9"></script>
+    <script src="./shapes.js?v=9"></script>
+    <script src="./script.js?v=9"></script>
+    <script src="./complete.js?v=9"></script>
+    <script src="./midi.js?v=9"></script>
+    <script src="./track.js?v=9"></script>
 </body>
 
 </html>

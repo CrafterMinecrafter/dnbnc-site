@@ -12,7 +12,6 @@ const TRACK_KEY = "dnbncTrack";
 
 const keyTonic = document.getElementById("key-tonic");
 const keyMode = document.getElementById("key-mode");
-const sevenths = document.getElementById("sevenths");
 const detectButton = document.getElementById("detect-key-button");
 const undoButton = document.getElementById("undo-button");
 const transposeButtons = [-1, 1].map((steps) => [
@@ -211,19 +210,6 @@ function renderOptions() {
     });
 }
 
-function renderPresets() {
-    const container = document.getElementById("presets");
-    container.innerHTML = "";
-    PRESETS.forEach(([name, steps]) => {
-        const list = presetChords(steps, currentKey());
-        const button = makeButton(container, t(name), () => {
-            change(() => track.push(...list));
-        }, t("Add {0}", list.map(chordName).join(", ")));
-        const short = { "Major": "", "Minor": "m", "7th": "7", "Maj7": "maj7", "Min7": "m7" };
-        element("small", list.map(({ root, type }) => root + short[type]).join(" "), button);
-    });
-}
-
 function renderTips(analyses) {
     const list = document.getElementById("track-tips");
     list.innerHTML = "";
@@ -249,30 +235,15 @@ function renderTips(analyses) {
     }
 }
 
-function renderPalette(id, list) {
-    const container = document.getElementById(id);
-    container.innerHTML = "";
-    list.forEach((chord) => {
-        const button = makeButton(container, chordName(chord), () => {
-            change(() => track.push({ ...chord }));
-            preview(chord);
-        }, t("Add {0} to the progression", chordName(chord)));
-        element("small", romanNumeral(chord, currentKey()), button);
-    });
-}
-
 function renderTrack() {
     const key = currentKey();
     shownKey = key;
+    completion.paint();
     const analyses = track.map((_, index) => analyzeChord(track, index, key));
     trackList.innerHTML = "";
     track.forEach((chord, index) => renderCard(chord, index, analyses[index]));
     renderTips(analyses);
     renderOptions();
-    renderPresets();
-    renderPalette("key-chords", keyChords(key, sevenths.checked));
-    renderPalette("next-chords", nextChords(track, key));
-    renderPalette("color-chords", colorChords(key));
     trackPlayButton.disabled = trackClearButton.disabled = detectButton.disabled = track.length === 0;
     undoButton.disabled = history.length === 0;
     transposeButtons.forEach(([button]) => (button.disabled = false));
@@ -374,7 +345,6 @@ Object.keys(MODES).forEach((mode) => keyMode.add(new Option(t(mode), mode)));
     refresh();
 }));
 followKey.addEventListener("change", saveTrack);
-sevenths.addEventListener("change", renderTrack);
 midiButton.addEventListener("click", exportMidi);
 document.getElementById("type-form").addEventListener("submit", (event) => {
     event.preventDefault();
@@ -383,9 +353,19 @@ document.getElementById("type-form").addEventListener("submit", (event) => {
     if (typed.length) change(() => track.push(...typed));
     // Нераспознанное остаётся в поле, чтобы исправить
     typeInput.value = unknown.join(" ");
+    completion.close();
+    completion.paint();
     document.getElementById("type-message").textContent = unknown.length
         ? t("Added {0}. Not recognised: {1}", typed.length, unknown.join(", "))
         : t("Added {0}: {1}", typed.length, typed.map(chordName).join(", "));
+});
+const completion = setupCompletion({
+    input: typeInput,
+    highlight: document.getElementById("type-highlight"),
+    list: document.getElementById("completion-list"),
+    getKey: currentKey,
+    getTrack: () => track,
+    colors: noteColors,
 });
 volumeInput.addEventListener("input", () => {
     if (playback) playback.output.gain.value = Number(volumeInput.value);
@@ -426,9 +406,6 @@ document.getElementById("help-close").addEventListener("click", () => helpDialog
 
 document.addEventListener("chords-loaded", () => {
     loadTrack();
-    const names = document.getElementById("chord-names");
-    CHROMATIC.forEach((root) => ["", "m", "7", "maj7", "m7", "sus2", "sus4", "dim", "m7b5", "add9", "6", "5"]
-        .forEach((suffix) => names.appendChild(new Option(root + suffix))));
     try {
         shapesInput.value = localStorage.getItem(SHAPES_KEY) ?? shapesInput.value;
     } catch (error) {

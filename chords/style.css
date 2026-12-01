@@ -429,14 +429,133 @@
 
 
     /* Ввод аккордов и подбор */
+    /* Поле ввода в стиле редактора кода */
+    .editor {
+        position: relative;
+        width: min(640px, 100%);
+        text-align: left;
+        background: #1e1e1e;
+        border: 1px solid #3c3c3c;
+        border-radius: 4px;
+    }
+
+    .editor:focus-within {
+        border-color: #007fd4;
+    }
+
+    #type-highlight,
     #track #type-input {
-        width: min(420px, 100%);
-        padding: 10px;
-        font-size: 16px;
-        background-color: #444;
+        box-sizing: border-box;
+        width: 100%;
+        margin: 0;
+        padding: 12px;
+        font: 17px/24px Consolas, "Cascadia Code", Menlo, monospace;
+        letter-spacing: 0;
+        white-space: pre;
+    }
+
+    #type-highlight {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+        color: #d4d4d4;
+    }
+
+    /* Сам текст прозрачный: виден раскрашенный слой под полем */
+    #track #type-input {
+        position: relative;
+        color: transparent;
+        caret-color: #fff;
+        background: transparent;
+        border: none;
+        outline: none;
+    }
+
+    #track #type-input::placeholder {
+        color: #6a6a6a;
+    }
+
+    #type-highlight .roman {
+        color: #c586c0;
+    }
+
+    #type-highlight .suffix {
+        color: #9cdcfe;
+    }
+
+    #type-highlight .separator {
+        color: #808080;
+    }
+
+    #type-highlight .unknown {
+        text-decoration: underline wavy #f14c4c;
+    }
+
+    #completion-list {
+        position: absolute;
+        top: calc(100% + 2px);
+        left: 0;
+        right: 0;
+        z-index: 10;
+        max-height: 288px;
+        overflow-y: auto;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        background: #252526;
+        border: 1px solid #454545;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+        font: 15px/24px Consolas, "Cascadia Code", Menlo, monospace;
+    }
+
+    #completion-list li {
+        display: flex;
+        gap: 10px;
+        padding: 0 8px;
+        color: #d4d4d4;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+    #completion-list li:hover {
+        background: #2a2d2e;
+    }
+
+    #completion-list li[aria-selected="true"] {
+        background: #04395e;
         color: #fff;
-        border: 1px solid #ccc;
-        border-radius: 5px;
+    }
+
+    #completion-list .icon {
+        width: 20px;
+        flex: none;
+        text-align: center;
+        color: #75beff;
+    }
+
+    #completion-list .icon.next {
+        color: #89d185;
+    }
+
+    #completion-list .icon.colour {
+        color: #e2c08d;
+    }
+
+    #completion-list .icon.snippet {
+        color: #c586c0;
+    }
+
+    #completion-list .name b {
+        color: #2aaaff;
+    }
+
+    #completion-list .detail {
+        margin-left: auto;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        color: #9d9d9d;
+        font-size: 13px;
     }
 
     #chord-options {

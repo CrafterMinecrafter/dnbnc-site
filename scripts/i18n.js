@@ -33,6 +33,9 @@ const I18N_RU = {
     "Transpose −1": "Сдвинуть −1",
     "Transpose +1": "Сдвинуть +1",
     "Type chords or degrees": "Впишите аккорды или ступени",
+    "Suggestions appear as you type: ↑ ↓ to choose, Tab or Enter to insert, Ctrl+Space to open.":
+        "Подсказки появляются при вводе: ↑ ↓ — выбор, Tab или Enter — вставить, Ctrl+Пробел — открыть.",
+    "Progression": "Прогрессия",
     "Chords follow the key (degrees stay)": "Аккорды следуют за тональностью (ступени сохраняются)",
     "Degree or chord name of #{0}": "Ступень или аккорд №{0}",
     "Type a degree or a chord name and press Enter": "Впишите ступень или аккорд и нажмите Enter",
