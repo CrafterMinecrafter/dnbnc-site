@@ -375,3 +375,54 @@
     #help-dialog tr.current {
         background: #00692a;
     }
+
+
+    /* Распознаватель аппликатур */
+    #shapes {
+        max-width: 1000px;
+        margin: 30px auto 0;
+        padding: 10px;
+        border-top: 1px solid #444;
+    }
+
+    #shapes-input {
+        width: 100%;
+        max-width: 500px;
+        height: 150px;
+        padding: 10px;
+        box-sizing: border-box;
+        font: 16px Consolas, monospace;
+        background: #222;
+        color: #fff;
+        border: 1px solid #555;
+        border-radius: 8px;
+    }
+
+    #shapes-output {
+        align-items: stretch;
+        margin-top: 12px;
+    }
+
+    .shape-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        width: 200px;
+        padding: 8px;
+        background: #262626;
+        border: 1px solid #5e2b8c;
+        border-radius: 8px;
+    }
+
+    .shape-card small {
+        color: #bbb;
+        font-size: 13px;
+    }
+
+    #shapes .shape-card button {
+        margin: 0 3px;
+        padding: 6px 10px;
+        width: auto;
+        font-size: 14px;
+    }

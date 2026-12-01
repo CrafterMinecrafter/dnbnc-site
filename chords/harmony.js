@@ -15,7 +15,7 @@ const CHORD_INTERVALS = {
     "Major": [0, 4, 7], "Minor": [0, 3, 7], "Diminished": [0, 3, 6], "Augmented": [0, 4, 8],
     "Sus2": [0, 2, 7], "Sus4": [0, 5, 7], "7th": [0, 4, 7, 10], "Maj7": [0, 4, 7, 11],
     "Min7": [0, 3, 7, 10], "Dim7": [0, 3, 6, 9], "Add9": [0, 4, 7, 2], "6th": [0, 4, 7, 9],
-    "m7b5": [0, 3, 6, 10],
+    "m7b5": [0, 3, 6, 10], "5": [0, 7],
 };
 
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII"];
@@ -23,7 +23,7 @@ const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII"];
 const CHROMATIC_ROMAN = ["I", "♭II", "II", "♭III", "III", "IV", "♯IV", "V", "♭VI", "VI", "♭VII", "VII"];
 const SUFFIX = {
     "Major": "", "Minor": "", "Diminished": "°", "Augmented": "+", "Sus2": "sus2", "Sus4": "sus4",
-    "7th": "7", "Maj7": "maj7", "Min7": "7", "Dim7": "°7", "Add9": "add9", "6th": "6", "m7b5": "ø7",
+    "7th": "7", "Maj7": "maj7", "Min7": "7", "Dim7": "°7", "Add9": "add9", "6th": "6", "m7b5": "ø7", "5": "5",
 };
 const LOWERCASE = ["Minor", "Min7", "Diminished", "Dim7", "m7b5"];
 

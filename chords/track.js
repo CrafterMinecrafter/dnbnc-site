@@ -19,7 +19,12 @@ const transposeButtons = [-1, 1].map((steps) => [
     document.getElementById(steps < 0 ? "transpose-down-button" : "transpose-up-button"), steps,
 ]);
 
-let track = []; // [{root, type}]
+const rhythmSelect = document.getElementById("rhythm");
+const volumeInput = document.getElementById("volume");
+const shapesInput = document.getElementById("shapes-input");
+const SHAPES_KEY = "dnbncShapes";
+
+let track = []; // [{root, type, midi?}] — midi хранит аппликатуру из распознавателя
 let history = []; // прежние состояния для Undo
 let playback = null; // {timer, output, uiTimers, index, beat, nextTime}
 
@@ -34,7 +39,8 @@ function selectChord(root, type) {
 
 function saveTrack() {
     try {
-        localStorage.setItem(TRACK_KEY, JSON.stringify({ track, bpm: bpmInput.value, beats: beatsSelect.value, key: currentKey() }));
+        localStorage.setItem(TRACK_KEY, JSON.stringify({ track, bpm: bpmInput.value, beats: beatsSelect.value, key: currentKey(),
+            rhythm: rhythmSelect.value, volume: volumeInput.value }));
     } catch (error) {
         console.error("Could not save the track:", error);
     }
@@ -49,6 +55,13 @@ function loadTrack() {
             keyTonic.value = saved.key.tonic;
             keyMode.value = saved.key.mode;
         }
+        track.forEach((item) => {
+            const valid = Array.isArray(item.midi) && item.midi.length &&
+                item.midi.every((n) => Number.isInteger(n) && n >= 0 && n <= 127);
+            if (!valid) delete item.midi;
+        });
+        if (RHYTHMS[saved.rhythm]) rhythmSelect.value = saved.rhythm;
+        if (saved.volume >= 0 && saved.volume <= 1) volumeInput.value = saved.volume;
         bpmInput.value = clampBpm(saved.bpm);
         if ([...beatsSelect.options].some((option) => option.value === saved.beats)) {
             beatsSelect.value = saved.beats;
@@ -80,9 +93,18 @@ function undo() {
     refresh();
 }
 
+const pitches = (chord) => chord.midi || midiNotes(chords[chord.root][chord.type]);
+
+// Сдвиг на полутоны сохраняет аппликатуру
+function transposed({ root, type, midi }, steps) {
+    const result = { root: shiftNote(root, steps), type };
+    if (midi) result.midi = midi.map((note) => note + steps);
+    return result;
+}
+
 function preview(chord) {
     selectChord(chord.root, chord.type);
-    getPlayer().playChord(selectedNotes(), -1);
+    getPlayer().strum(pitches(chord), { duration: 0.6, volume: Number(volumeInput.value) });
 }
 
 function makeButton(parent, text, onClick, label) {
@@ -97,7 +119,7 @@ function makeButton(parent, text, onClick, label) {
 }
 
 function transposeChord(index, steps) {
-    change(() => (track[index] = { root: shiftNote(track[index].root, steps), type: track[index].type }));
+    change(() => (track[index] = transposed(track[index], steps)));
     preview(track[index]);
 }
 
@@ -116,7 +138,7 @@ function renderCard(chord, index, analysis) {
         cell.style.color = noteColors[note];
         element("small", degrees[i], cell);
     });
-    element("span", analysis.label, item).className = "status";
+    element("span", analysis.label + (chord.midi ? " · your shape" : ""), item).className = "status";
 
     const tone = element("div", "", item);
     tone.className = "controls";
@@ -189,27 +211,37 @@ function renderTrack() {
     transposeButtons.forEach(([button]) => (button.disabled = false));
 }
 
-// Планируем удары чуть заранее по часам AudioContext, чтобы темп не плавал
-function scheduleBeats() {
+// Планируем шестнадцатые чуть заранее по часам AudioContext, чтобы темп не плавал
+function scheduleSteps() {
     const { context } = player;
     // После долгой паузы (фоновая вкладка) не проигрываем пропущенное разом
     playback.nextTime = Math.max(playback.nextTime, context.currentTime);
     while (playback.nextTime < context.currentTime + 0.2) {
         const beatLength = 60 / clampBpm(bpmInput.value);
-        if (playback.beat >= Number(beatsSelect.value)) {
-            playback.beat = 0;
-            playback.index = (playback.index + 1) % track.length;
+        const perChord = Number(beatsSelect.value) * 4;
+        if (playback.inChord >= perChord) {
+            playback.inChord = 0;
+            playback.index += 1;
         }
         playback.index %= track.length; // дорожку могли укоротить во время игры
-        const { root, type } = track[playback.index];
-        player.playChord(chords[root][type], -1, 60, Math.min(0.45, beatLength * 0.9), playback.nextTime, playback.output);
-        if (playback.beat === 0) {
+        const hit = RHYTHMS[rhythmSelect.value](playback.step);
+        if (hit) {
+            player.strum(pitches(track[playback.index]), {
+                start: playback.nextTime,
+                duration: Math.max(0.08, Math.min(0.5, hit.length * beatLength)),
+                volume: hit.volume,
+                up: hit.up,
+                destination: playback.output,
+            });
+        }
+        if (playback.inChord === 0) {
             const index = playback.index;
             const delay = (playback.nextTime - context.currentTime) * 1000;
             playback.uiTimers.push(setTimeout(() => showPlaying(index), delay));
         }
-        playback.beat += 1;
-        playback.nextTime += beatLength;
+        playback.step += 1;
+        playback.inChord += 1;
+        playback.nextTime += beatLength / 4;
     }
 }
 
@@ -222,10 +254,11 @@ function showPlaying(index) {
 function startTrack() {
     const { context } = getPlayer();
     const output = context.createGain();
+    output.gain.value = Number(volumeInput.value);
     output.connect(context.destination);
-    playback = { output, uiTimers: [], index: 0, beat: 0, nextTime: context.currentTime + 0.05 };
-    scheduleBeats();
-    playback.timer = setInterval(scheduleBeats, 50);
+    playback = { output, uiTimers: [], index: 0, step: 0, inChord: 0, nextTime: context.currentTime + 0.05 };
+    scheduleSteps();
+    playback.timer = setInterval(scheduleSteps, 25);
     trackPlayButton.textContent = "Stop";
 }
 
@@ -244,11 +277,7 @@ function stopTrack() {
 function exportMidi() {
     const items = track.length ? track : [{ root: chordSelect.value, type: selectedType }];
     const bpm = clampBpm(bpmInput.value);
-    const bytes = buildMidi(
-        items.map(({ root, type }) => chords[root][type]),
-        bpm,
-        Number(beatsSelect.value)
-    );
+    const bytes = buildMidi(items.map(pitches), bpm, Number(beatsSelect.value), rhythmSelect.value);
     const link = document.createElement("a");
     link.href = URL.createObjectURL(new Blob([bytes], { type: "audio/midi" }));
     const names = items.slice(0, 4).map(({ root, type }) => `${root}-${type}`).join("_");
@@ -270,7 +299,7 @@ detectButton.addEventListener("click", () => change(() => {
 }));
 // Транспонирование сдвигает и аккорды, и тональность, поэтому ступени не меняются
 transposeButtons.forEach(([button, steps]) => button.addEventListener("click", () => change(() => {
-    track = track.map(({ root, type }) => ({ root: shiftNote(root, steps), type }));
+    track = track.map((chord) => transposed(chord, steps));
     keyTonic.value = shiftNote(keyTonic.value, steps);
 })));
 CHROMATIC.forEach((note) => keyTonic.add(new Option(note, note)));
@@ -286,6 +315,29 @@ Object.keys(MODES).forEach((mode) => keyMode.add(new Option(mode, mode)));
 });
 sevenths.addEventListener("change", renderTrack);
 midiButton.addEventListener("click", exportMidi);
+Object.keys(RHYTHMS).forEach((name) => rhythmSelect.add(new Option(name, name)));
+rhythmSelect.addEventListener("change", saveTrack);
+volumeInput.addEventListener("input", () => {
+    if (playback) playback.output.gain.value = Number(volumeInput.value);
+    saveTrack();
+});
+
+function showShapes() {
+    renderShapes(shapesInput.value, document.getElementById("shapes-output"),
+        (chord) => {
+            getPlayer().strum(chord.midi, { duration: 0.9, volume: Number(volumeInput.value) });
+            if (chord.type) selectChord(chord.root, chord.type);
+        },
+        ({ root, type, midi }) => change(() => track.push({ root, type, midi })));
+}
+shapesInput.addEventListener("input", () => {
+    try {
+        localStorage.setItem(SHAPES_KEY, shapesInput.value);
+    } catch (error) {
+        console.error("Could not save the shapes:", error);
+    }
+    showShapes();
+});
 bpmInput.addEventListener("change", () => {
     bpmInput.value = clampBpm(bpmInput.value);
     saveTrack();
@@ -304,6 +356,12 @@ document.getElementById("help-close").addEventListener("click", () => helpDialog
 
 document.addEventListener("chords-loaded", () => {
     loadTrack();
+    try {
+        shapesInput.value = localStorage.getItem(SHAPES_KEY) ?? shapesInput.value;
+    } catch (error) {
+        console.error("Could not load the shapes:", error);
+    }
+    showShapes();
     addChordButton.disabled = midiButton.disabled = helpButton.disabled = false;
     renderTrack();
 });
